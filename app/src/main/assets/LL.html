@@ -1,0 +1,4249 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-font="md">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#EDEDED" id="meta-theme-color">
+<title>LL · 安全通讯</title>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<style>
+  /* ================= Theme & Typography Tokens ================= */
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-scale: 1;
+    --base-size: calc(16px * var(--font-scale));
+
+    /* Classic Light (WeChat Inspired) */
+    --backdrop-bg: #DCE0E3;
+    --app-bg: #EDEDED;
+    --surface: #FFFFFF;
+    --surface-alt: #F7F7F7;
+    --surface-hover: #ECECEC;
+    --header-bg: #EDEDED;
+    --tabbar-bg: #F7F7F7;
+    --border: rgba(0, 0, 0, 0.08);
+    --border-strong: rgba(0, 0, 0, 0.14);
+    --text-primary: #191919;
+    --text-secondary: #6E6E6E;
+    --text-muted: #999999;
+    --accent: #07C160;
+    --accent-hover: #06AD56;
+    --accent-soft: rgba(7, 193, 96, 0.12);
+    --bubble-me: #95EC69;
+    --bubble-me-text: #111111;
+    --bubble-other: #FFFFFF;
+    --bubble-other-text: #191919;
+    --input-bg: #FFFFFF;
+    --danger: #FA5151;
+    --danger-soft: rgba(250, 81, 81, 0.12);
+    --badge-bg: #FA5151;
+    --shadow-app: 0 24px 60px rgba(0, 0, 0, 0.18), 0 4px 16px rgba(0, 0, 0, 0.08);
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04);
+    --overlay-bg: rgba(0, 0, 0, 0.45);
+    --toast-bg: rgba(30, 30, 30, 0.92);
+    --toast-text: #FFFFFF;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  [data-theme="dark"] {
+    --backdrop-bg: #08080A;
+    --app-bg: #111111;
+    --surface: #1C1C1E;
+    --surface-alt: #242426;
+    --surface-hover: #2C2C2E;
+    --header-bg: #161618;
+    --tabbar-bg: #161618;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text-primary: #F2F2F7;
+    --text-secondary: #A1A1A6;
+    --text-muted: #707075;
+    --accent: #07C160;
+    --accent-hover: #0AD16A;
+    --accent-soft: rgba(7, 193, 96, 0.18);
+    --bubble-me: #2B7A4B;
+    --bubble-me-text: #F2FFF6;
+    --bubble-other: #262628;
+    --bubble-other-text: #F2F2F7;
+    --input-bg: #2C2C2E;
+    --danger: #FF6961;
+    --danger-soft: rgba(255, 105, 97, 0.18);
+    --shadow-app: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --overlay-bg: rgba(0, 0, 0, 0.65);
+    --toast-bg: rgba(50, 50, 54, 0.96);
+  }
+
+  [data-theme="warm"] {
+    --backdrop-bg: #E5DED0;
+    --app-bg: #F4EFE4;
+    --surface: #FFFDF8;
+    --surface-alt: #EDE6D6;
+    --surface-hover: #E5DEC9;
+    --header-bg: #EFE9DC;
+    --tabbar-bg: #EFE9DC;
+    --border: rgba(78, 62, 42, 0.10);
+    --border-strong: rgba(78, 62, 42, 0.18);
+    --text-primary: #2D261E;
+    --text-secondary: #6E6254;
+    --text-muted: #9A8D7D;
+    --accent: #2D7D5B;
+    --accent-hover: #24684B;
+    --accent-soft: rgba(45, 125, 91, 0.12);
+    --bubble-me: #C8E6CE;
+    --bubble-me-text: #1B3022;
+    --bubble-other: #FFFDF8;
+    --bubble-other-text: #2D261E;
+    --input-bg: #FFFDF8;
+    --danger: #D94F4F;
+    --danger-soft: rgba(217, 79, 79, 0.12);
+    --shadow-app: 0 24px 60px rgba(60, 48, 32, 0.18), 0 4px 16px rgba(60, 48, 32, 0.08);
+    --overlay-bg: rgba(45, 38, 30, 0.45);
+    --toast-bg: rgba(45, 38, 30, 0.92);
+  }
+
+  [data-font="sm"] { --font-scale: 0.875; }
+  [data-font="md"] { --font-scale: 1; }
+  [data-font="lg"] { --font-scale: 1.125; }
+  [data-font="xl"] { --font-scale: 1.25; }
+
+  /* ================= Reset & Base ================= */
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    font-size: var(--base-size);
+    color: var(--text-primary);
+    background: var(--backdrop-bg);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.25s ease, color 0.2s ease;
+  }
+
+  button, input, textarea {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  button {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .hidden { display: none !important; }
+
+  /* ================= Responsive App Shell ================= */
+  .viewport-wrap {
+    width: 100%;
+    height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .app-shell {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    background: var(--app-bg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: background-color 0.25s ease;
+  }
+
+  @media (min-width: 600px) {
+    .viewport-wrap {
+      padding: 20px;
+    }
+    .app-shell {
+      width: 420px;
+      max-width: 100%;
+      height: min(840px, 94dvh);
+      border-radius: 28px;
+      box-shadow: var(--shadow-app);
+    }
+  }
+
+  /* ================= Auth Screen (First-time Register / Login) ================= */
+  .auth-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    background: var(--app-bg);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: calc(28px + var(--safe-top)) 28px calc(28px + var(--safe-bottom));
+    overflow-y: auto;
+  }
+
+  .auth-brand {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .auth-logo {
+    width: 68px;
+    height: 68px;
+    border-radius: 20px;
+    background: linear-gradient(145deg, var(--accent), #059E4F);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    box-shadow: 0 10px 24px rgba(7, 193, 96, 0.28);
+    margin-bottom: 14px;
+  }
+
+  .auth-title {
+    margin: 0;
+    font-size: 1.35em;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .auth-subtitle {
+    margin: 6px 0 0;
+    font-size: 0.82em;
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .auth-card {
+    background: var(--surface);
+    border-radius: 18px;
+    padding: 22px 20px;
+    box-shadow: var(--shadow-card);
+    border: 1px solid var(--border);
+  }
+
+  .auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--surface-alt);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 20px;
+  }
+
+  .auth-tab {
+    padding: 9px 10px;
+    border-radius: 9px;
+    font-size: 0.9em;
+    font-weight: 600;
+    color: var(--text-secondary);
+    transition: all 0.2s ease;
+  }
+
+  .auth-tab.active {
+    background: var(--surface);
+    color: var(--text-primary);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  }
+
+  .auth-label {
+    display: block;
+    font-size: 0.82em;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .auth-input {
+    width: 100%;
+    padding: 13px 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--input-bg);
+    font-size: max(16px, 1em);
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .auth-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .auth-error {
+    min-height: 18px;
+    font-size: 0.78em;
+    color: var(--danger);
+    margin: 8px 2px 12px;
+  }
+
+  .auth-submit {
+    width: 100%;
+    padding: 13px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.98em;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .auth-submit:hover { background: var(--accent-hover); }
+  .auth-submit:active { transform: scale(0.985); }
+
+  .auth-hint {
+    margin-top: 14px;
+    font-size: 0.76em;
+    color: var(--text-muted);
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  .auth-quick-users {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+  }
+
+  .auth-quick-title {
+    font-size: 0.74em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .auth-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .auth-chip {
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    font-size: 0.78em;
+    color: var(--text-secondary);
+    transition: all 0.15s ease;
+  }
+
+  .auth-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ================= Top Header ================= */
+  .top-header {
+    flex-shrink: 0;
+    height: calc(52px + var(--safe-top));
+    padding: var(--safe-top) 14px 0;
+    background: var(--header-bg);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    z-index: 10;
+  }
+
+  .header-left, .header-right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 64px;
+  }
+
+  .header-right {
+    justify-content: flex-end;
+  }
+
+  .header-title {
+    font-size: 1.04em;
+    font-weight: 600;
+    color: var(--text-primary);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-primary);
+    transition: background-color 0.15s ease;
+  }
+
+  .icon-btn:hover { background: var(--surface-hover); }
+  .icon-btn:active { background: var(--border); }
+
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 8px 6px 2px;
+    border-radius: 10px;
+    color: var(--text-primary);
+    font-size: 0.92em;
+    font-weight: 500;
+  }
+
+  .back-btn:hover { background: var(--surface-hover); }
+
+  .privacy-pill {
+    font-size: 0.65em;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 2px 6px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  /* ================= Main Views ================= */
+  .main-content {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    position: relative;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .search-wrap {
+    padding: 8px 12px;
+    background: var(--header-bg);
+  }
+
+  .search-box {
+    background: var(--surface);
+    border-radius: 10px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    gap: 7px;
+    border: 1px solid var(--border);
+  }
+
+  .search-box input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 0.88em;
+    color: var(--text-primary);
+  }
+
+  .search-box input::placeholder { color: var(--text-muted); }
+
+  /* ================= List Rows (Chat & Contacts) ================= */
+  .list-container {
+    background: var(--surface);
+  }
+
+  .list-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    position: relative;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+    background: var(--surface);
+  }
+
+  .list-row:hover { background: var(--surface-hover); }
+  .list-row:active { background: var(--surface-alt); }
+
+  .list-row::after {
+    content: "";
+    position: absolute;
+    left: 72px;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .list-row:last-child::after { display: none; }
+
+  .avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 1.05em;
+    user-select: none;
+    position: relative;
+  }
+
+  .avatar-sm {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    font-size: 0.92em;
+  }
+
+  .avatar-lg {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+    font-size: 1.55em;
+  }
+
+  .avatar-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--badge-bg);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--surface);
+  }
+
+  .row-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+
+  .row-name {
+    font-size: 0.98em;
+    font-weight: 500;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .row-time {
+    font-size: 0.72em;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .row-preview {
+    font-size: 0.82em;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .section-letter {
+    padding: 6px 14px;
+    font-size: 0.76em;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--app-bg);
+    letter-spacing: 0.4px;
+  }
+
+  .contact-action-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+  }
+
+  .empty-state {
+    padding: 56px 28px;
+    text-align: center;
+    color: var(--text-muted);
+  }
+
+  .empty-state-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+
+  .empty-state-title {
+    font-size: 0.95em;
+    color: var(--text-secondary);
+    margin: 0 0 6px;
+  }
+
+  .empty-state-desc {
+    font-size: 0.8em;
+    margin: 0 0 16px;
+    line-height: 1.5;
+  }
+
+  .pill-btn {
+    padding: 9px 18px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.86em;
+    font-weight: 600;
+  }
+
+  /* ================= Bottom Tab Bar ================= */
+  .tab-bar {
+    flex-shrink: 0;
+    height: calc(58px + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+    background: var(--tabbar-bg);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    z-index: 10;
+  }
+
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--text-secondary);
+    font-size: 0.68em;
+    font-weight: 500;
+    position: relative;
+    transition: color 0.15s ease;
+  }
+
+  .tab-item.active {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .tab-icon-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 24px;
+  }
+
+  .tab-badge {
+    position: absolute;
+    top: -4px;
+    right: -10px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--badge-bg);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ================= Settings View (Strictly Display Style & Font Size) ================= */
+  .settings-group {
+    margin: 14px 12px;
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-card);
+  }
+
+  .settings-group-title {
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .theme-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .theme-card {
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface-alt);
+    transition: all 0.18s ease;
+  }
+
+  .theme-card.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .theme-swatch {
+    width: 100%;
+    height: 44px;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+  }
+
+  .theme-swatch-top {
+    height: 36%;
+  }
+
+  .theme-swatch-body {
+    flex: 1;
+    padding: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .theme-swatch-dot {
+    width: 14px;
+    height: 8px;
+    border-radius: 3px;
+  }
+
+  .theme-label {
+    font-size: 0.8em;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .font-preview-box {
+    background: var(--app-bg);
+    border-radius: 12px;
+    padding: 14px 12px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .preview-bubble {
+    max-width: 82%;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 0.94em;
+    line-height: 1.45;
+  }
+
+  .preview-bubble.me {
+    align-self: flex-end;
+    background: var(--bubble-me);
+    color: var(--bubble-me-text);
+  }
+
+  .preview-bubble.other {
+    align-self: flex-start;
+    background: var(--bubble-other);
+    color: var(--bubble-other-text);
+    border: 1px solid var(--border);
+  }
+
+  .font-slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 0.82em;
+    color: var(--text-secondary);
+  }
+
+  .font-slider {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 6px;
+    cursor: pointer;
+    margin: 6px 0 12px;
+  }
+
+  .font-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .font-step-btn {
+    padding: 7px 4px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    font-size: 0.8em;
+    font-weight: 500;
+    color: var(--text-secondary);
+    transition: all 0.15s ease;
+  }
+
+  .font-step-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* ================= Chat Room Overlay ================= */
+  .sub-page {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    background: var(--app-bg);
+    display: flex;
+    flex-direction: column;
+    animation: slideIn 0.18s ease-out;
+  }
+
+  @keyframes slideIn {
+    from { transform: translateX(18px); opacity: 0.6; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  .messages-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 12px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .time-divider {
+    align-self: center;
+    font-size: 0.72em;
+    color: var(--text-muted);
+    background: rgba(128, 128, 128, 0.12);
+    padding: 3px 9px;
+    border-radius: 6px;
+    margin: 4px 0;
+  }
+
+  .msg-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    max-width: 100%;
+  }
+
+  .msg-row.me {
+    flex-direction: row-reverse;
+  }
+
+  .msg-content-wrap {
+    display: flex;
+    flex-direction: column;
+    max-width: 74%;
+    gap: 3px;
+  }
+
+  .msg-row.me .msg-content-wrap {
+    align-items: flex-end;
+  }
+
+  .msg-bubble {
+    position: relative;
+    padding: 10px 13px;
+    border-radius: 10px;
+    font-size: 0.96em;
+    line-height: 1.5;
+    word-break: break-word;
+    white-space: pre-wrap;
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+    user-select: text;
+  }
+
+  .msg-row.other .msg-bubble {
+    background: var(--bubble-other);
+    color: var(--bubble-other-text);
+    border-top-left-radius: 3px;
+  }
+
+  .msg-row.me .msg-bubble {
+    background: var(--bubble-me);
+    color: var(--bubble-me-text);
+    border-top-right-radius: 3px;
+  }
+
+  .msg-bubble a {
+    color: #1677FF;
+    text-decoration: underline;
+    word-break: break-all;
+  }
+
+  .msg-file-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 205px;
+    max-width: 248px;
+    padding: 11px 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-card);
+  }
+
+  .file-icon-box {
+    width: 40px;
+    height: 44px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.68em;
+    font-weight: 800;
+    flex-shrink: 0;
+    letter-spacing: 0.2px;
+  }
+
+  .file-meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .file-name {
+    font-size: 0.86em;
+    font-weight: 500;
+    color: var(--text-primary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.3;
+  }
+
+  .file-size {
+    font-size: 0.72em;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .file-dl-btn {
+    padding: 6px 8px;
+    border-radius: 7px;
+    background: var(--surface-alt);
+    color: var(--text-secondary);
+    font-size: 0.75em;
+    flex-shrink: 0;
+  }
+
+  .file-dl-btn:hover { color: var(--accent); background: var(--accent-soft); }
+
+  .msg-image {
+    max-width: 210px;
+    max-height: 250px;
+    border-radius: 10px;
+    display: block;
+    object-fit: cover;
+    cursor: zoom-in;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-card);
+  }
+
+  .msg-call-bubble {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.9em;
+  }
+
+  /* ================= Chat Input & "+" Panel ================= */
+  .composer-wrap {
+    flex-shrink: 0;
+    background: var(--tabbar-bg);
+    border-top: 1px solid var(--border);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  .composer-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .composer-input {
+    flex: 1;
+    min-height: 40px;
+    max-height: 120px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text-primary);
+    font-size: max(16px, 0.96em);
+    line-height: 1.38;
+    resize: none;
+    outline: none;
+    overflow-y: auto;
+  }
+
+  .composer-input:focus {
+    border-color: var(--accent);
+  }
+
+  .plus-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1.8px solid var(--text-secondary);
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .plus-btn.open {
+    transform: rotate(45deg);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .send-btn {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.88em;
+    font-weight: 600;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, opacity 0.15s ease;
+  }
+
+  .send-btn:hover { background: var(--accent-hover); }
+  .send-btn:disabled { opacity: 0.42; cursor: default; }
+
+  .plus-panel {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    padding: 20px 22px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--tabbar-bg);
+    animation: fadeUp 0.16s ease-out;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .plus-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    font-size: 0.78em;
+  }
+
+  .plus-tile-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.12s ease, background-color 0.15s ease;
+  }
+
+  .plus-tile:hover .plus-tile-icon {
+    background: var(--surface-hover);
+    transform: translateY(-1px);
+  }
+
+  .plus-tile:active .plus-tile-icon { transform: scale(0.95); }
+
+  /* ================= Contact Profile Sub-page ================= */
+  .profile-card {
+    background: var(--surface);
+    padding: 22px 18px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+
+  .profile-info h3 {
+    margin: 0 0 6px;
+    font-size: 1.2em;
+    font-weight: 700;
+  }
+
+  .profile-meta {
+    font-size: 0.8em;
+    color: var(--text-secondary);
+  }
+
+  .profile-actions {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .profile-action-row {
+    width: 100%;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 0.96em;
+    font-weight: 600;
+    color: #576B95;
+    border-bottom: 1px solid var(--border);
+    transition: background-color 0.12s ease;
+  }
+
+  [data-theme="dark"] .profile-action-row { color: #7AA0F0; }
+  .profile-action-row:last-child { border-bottom: none; }
+  .profile-action-row:hover { background: var(--surface-hover); }
+  .profile-action-row.danger { color: var(--danger); }
+
+  /* ================= Voice & Video Call Overlay ================= */
+  .call-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    background: linear-gradient(165deg, #1E2528 0%, #101417 65%, #090C0E 100%);
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: calc(18px + var(--safe-top)) 22px calc(32px + var(--safe-bottom));
+    overflow: hidden;
+  }
+
+  .call-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 3;
+  }
+
+  .call-min-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .call-mode-tag {
+    font-size: 0.78em;
+    color: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.1);
+    padding: 4px 10px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .call-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+    z-index: 2;
+  }
+
+  .call-avatar-ring {
+    position: relative;
+    margin-bottom: 20px;
+  }
+
+  .call-avatar-ring.ringing::before,
+  .call-avatar-ring.ringing::after {
+    content: "";
+    position: absolute;
+    inset: -14px;
+    border-radius: 26px;
+    border: 2px solid rgba(7, 193, 96, 0.45);
+    animation: pulseRing 1.8s ease-out infinite;
+  }
+
+  .call-avatar-ring.ringing::after {
+    animation-delay: 0.9s;
+  }
+
+  @keyframes pulseRing {
+    from { transform: scale(0.9); opacity: 0.9; }
+    to { transform: scale(1.38); opacity: 0; }
+  }
+
+  .call-avatar-big {
+    width: 96px;
+    height: 96px;
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.3em;
+    font-weight: 700;
+    color: #fff;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+
+  .call-peer-name {
+    font-size: 1.45em;
+    font-weight: 600;
+    margin: 0 0 8px;
+  }
+
+  .call-status-text {
+    font-size: 0.92em;
+    color: rgba(255, 255, 255, 0.78);
+    margin: 0;
+  }
+
+  .video-pip {
+    position: absolute;
+    top: calc(64px + var(--safe-top));
+    right: 16px;
+    width: 102px;
+    height: 146px;
+    border-radius: 14px;
+    background: #232A2E;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .video-pip video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+  }
+
+  .video-pip-fallback {
+    text-align: center;
+    font-size: 0.68em;
+    color: rgba(255, 255, 255, 0.75);
+    padding: 8px;
+  }
+
+  .call-controls {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-around;
+    gap: 14px;
+    z-index: 3;
+  }
+
+  .call-ctrl {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76em;
+    color: rgba(255, 255, 255, 0.85);
+    min-width: 68px;
+  }
+
+  .call-ctrl-circle {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.18s ease, transform 0.1s ease;
+  }
+
+  .call-ctrl-circle:active { transform: scale(0.94); }
+  .call-ctrl-circle.active { background: #FFFFFF; color: #111111; }
+  .call-ctrl-circle.hangup { background: #FA5151; color: #fff; }
+  .call-ctrl-circle.accept { background: #07C160; color: #fff; }
+
+  .call-floating-pill {
+    position: absolute;
+    top: calc(60px + var(--safe-top));
+    right: 12px;
+    z-index: 35;
+    background: var(--accent);
+    color: #fff;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 0.78em;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 6px 18px rgba(7, 193, 96, 0.4);
+  }
+
+  /* ================= Modals & Lightbox & Toast ================= */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    background: var(--overlay-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.15s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 340px;
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--border);
+  }
+
+  .modal-title {
+    margin: 0 0 10px;
+    font-size: 1.05em;
+    font-weight: 700;
+  }
+
+  .modal-desc {
+    margin: 0 0 14px;
+    font-size: 0.85em;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .modal-input {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--input-bg);
+    font-size: max(16px, 0.94em);
+    outline: none;
+  }
+
+  .modal-input:focus { border-color: var(--accent); }
+
+  .modal-suggestions {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 160px;
+    overflow-y: auto;
+  }
+
+  .suggest-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--surface-alt);
+    font-size: 0.86em;
+  }
+
+  .suggest-add-btn {
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.82em;
+    font-weight: 600;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .modal-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 0.9em;
+    font-weight: 600;
+    background: var(--surface-alt);
+    color: var(--text-primary);
+  }
+
+  .modal-btn.primary { background: var(--accent); color: #fff; }
+  .modal-btn.danger { background: var(--danger); color: #fff; }
+
+  .lightbox {
+    position: absolute;
+    inset: 0;
+    z-index: 70;
+    background: rgba(0, 0, 0, 0.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .lightbox img {
+    max-width: 100%;
+    max-height: 78%;
+    border-radius: 8px;
+    object-fit: contain;
+  }
+
+  .lightbox-bar {
+    margin-top: 16px;
+    display: flex;
+    gap: 12px;
+  }
+
+  .lightbox-btn {
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-size: 0.85em;
+  }
+
+  .toast {
+    position: absolute;
+    left: 50%;
+    bottom: calc(82px + var(--safe-bottom));
+    transform: translateX(-50%);
+    z-index: 80;
+    background: var(--toast-bg);
+    color: var(--toast-text);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 0.82em;
+    white-space: nowrap;
+    max-width: 88%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    animation: toastIn 0.18s ease;
+  }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translate(-50%, 6px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+
+  /* ================= Ringtone / Dial Music Settings ================= */
+  .ring-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ring-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-alt);
+    border: 1.5px solid var(--border);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .ring-item.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .ring-item-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+    text-align: left;
+  }
+  .ring-radio {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .ring-item.active .ring-radio {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  .ring-item.active .ring-radio::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #FFFFFF;
+  }
+  .ring-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .ring-name {
+    font-size: 0.9em;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ring-desc {
+    font-size: 0.72em;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+  .ring-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .ring-btn {
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 0.76em;
+    font-weight: 600;
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    transition: all 0.15s ease;
+  }
+  .ring-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .ring-btn.playing {
+    background: var(--accent);
+    color: #FFFFFF;
+    border-color: var(--accent);
+  }
+  .ring-btn.del {
+    color: var(--danger);
+    padding: 5px 8px;
+  }
+  .ring-btn.del:hover {
+    background: var(--danger-soft);
+    border-color: var(--danger);
+  }
+  .ring-add-btn {
+    margin-top: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1.5px dashed var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.86em;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: opacity 0.15s ease;
+  }
+  .ring-add-btn:hover { opacity: 0.85; }
+  .ring-note {
+    margin: 8px 2px 0;
+    font-size: 0.72em;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  /* ================= Remote Connection & WebRTC Video ================= */
+  .conn-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: #999999;
+    transition: background-color 0.25s ease;
+  }
+  .conn-dot.online { background: #07C160; box-shadow: 0 0 0 2px rgba(7, 193, 96, 0.24); }
+  .conn-dot.connecting { background: #FA9D3B; animation: dotBlink 1.2s ease-in-out infinite; }
+  .conn-dot.offline { background: #999999; }
+  @keyframes dotBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+  .msg-status-tag {
+    font-size: 0.66em;
+    color: var(--text-muted);
+    padding: 0 2px;
+    line-height: 1.2;
+  }
+  .msg-status-tag.delivered { color: var(--accent); }
+  .msg-status-tag.pending { color: #FA9D3B; }
+  .remote-video-full {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 1;
+    background: #090C0E;
+  }
+  .call-overlay.has-remote-video .call-center {
+    justify-content: flex-start;
+    padding-top: 26px;
+  }
+  .call-overlay.has-remote-video .call-avatar-ring {
+    display: none;
+  }
+  .call-overlay.has-remote-video .call-peer-name,
+  .call-overlay.has-remote-video .call-status-text {
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+  }
+/* ================= Desktop Utility Note ================= */
+  .desktop-note {
+    display: none;
+  }
+
+  @media (min-width: 900px) {
+    .desktop-note {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-left: 28px;
+      max-width: 220px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .desktop-note strong {
+      color: var(--text-primary);
+      font-size: 15px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="viewport-wrap">
+  <div class="app-shell" id="appShell">
+
+    <!-- ===== First-time Register / Login Screen ===== -->
+    <section class="auth-screen" id="authScreen">
+      <div class="auth-brand">
+        <div class="auth-logo">LL</div>
+        <h1 class="auth-title">LL 通讯</h1>
+        <p class="auth-subtitle">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          安全 · 仅需名字 · 无需验证
+        </p>
+      </div>
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" id="authTabRegister">注册</button>
+          <button type="button" class="auth-tab" id="authTabLogin">登录</button>
+        </div>
+        <label class="auth-label" for="authNameInput" id="authLabel">请输入你的名字完成注册</label>
+        <input type="text" class="auth-input" id="authNameInput" placeholder="例如：张三" maxlength="20" autocomplete="off">
+        <div class="auth-error" id="authError"></div>
+        <button type="button" class="auth-submit" id="authSubmitBtn">立即注册并进入</button>
+        <p class="auth-hint" id="authHint">首次进入需先注册；无需手机号、密码或验证码。<br>支持跨设备端到端直连通讯，聊天记录仅存于本地。</p>
+        <div class="auth-quick-users hidden" id="authQuickUsers">
+          <div class="auth-quick-title">已注册账号（点击快速填入）：</div>
+          <div class="auth-chip-row" id="authChipRow"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Main Header ===== -->
+    <header class="top-header" id="mainHeader">
+      <div class="header-left" id="headerLeft"></div>
+      <div class="header-title" id="headerTitle">聊天</div>
+      <div class="header-right" id="headerRight"></div>
+    </header>
+
+    <!-- ===== Main Tab Content ===== -->
+    <main class="main-content" id="mainContent"></main>
+
+    <!-- ===== Bottom Tab Bar (聊天 / 通讯录 / 设置) ===== -->
+    <nav class="tab-bar" id="tabBar" aria-label="主导航">
+      <button type="button" class="tab-item active" data-tab="chat" id="navChat">
+        <span class="tab-icon-wrap">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.86 2 11.62c0 2.66 1.4 5.04 3.6 6.62L4.6 21l3.35-1.66c1.27.36 2.63.56 4.05.56 5.52 0 10-3.86 10-8.62C22 6.86 17.52 3 12 3z"/></svg>
+          <span class="tab-badge hidden" id="navChatBadge">0</span>
+        </span>
+        <span>聊天</span>
+      </button>
+      <button type="button" class="tab-item" data-tab="contacts" id="navContacts">
+        <span class="tab-icon-wrap">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
+        <span>通讯录</span>
+      </button>
+      <button type="button" class="tab-item" data-tab="settings" id="navSettings">
+        <span class="tab-icon-wrap">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </span>
+        <span>设置</span>
+      </button>
+    </nav>
+
+    <!-- ===== Chat Room Sub-page ===== -->
+    <section class="sub-page hidden" id="chatRoomView">
+      <header class="top-header">
+        <div class="header-left">
+          <button type="button" class="back-btn" id="chatBackBtn">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            返回
+          </button>
+        </div>
+        <div class="header-title" id="chatRoomTitle">好友</div>
+        <div class="header-right">
+          <button type="button" class="icon-btn" id="chatRoomInfoBtn" aria-label="联系人资料">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+          </button>
+        </div>
+      </header>
+      <div class="messages-scroll" id="messagesScroll"></div>
+      <div class="composer-wrap">
+        <div class="composer-bar">
+          <textarea class="composer-input" id="messageInput" rows="1" placeholder="输入消息或粘贴内容..."></textarea>
+          <button type="button" class="plus-btn" id="plusToggleBtn" aria-label="更多通讯方式">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button type="button" class="send-btn" id="sendMsgBtn" disabled>发送</button>
+        </div>
+        <div class="plus-panel hidden" id="plusPanel">
+          <button type="button" class="plus-tile" id="actionUploadFile">
+            <span class="plus-tile-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><polyline points="9 14 12 11 15 14"/></svg>
+            </span>
+            <span>上传文件</span>
+          </button>
+          <button type="button" class="plus-tile" id="actionVoiceCall">
+            <span class="plus-tile-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </span>
+            <span>语音通话</span>
+          </button>
+          <button type="button" class="plus-tile" id="actionVideoCall">
+            <span class="plus-tile-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+            </span>
+            <span>视频通话</span>
+          </button>
+        </div>
+        <input type="file" id="hiddenFileInput" multiple class="hidden">
+      </div>
+    </section>
+
+    <!-- ===== Contact Profile Sub-page ===== -->
+    <section class="sub-page hidden" id="profileView">
+      <header class="top-header">
+        <div class="header-left">
+          <button type="button" class="back-btn" id="profileBackBtn">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            返回
+          </button>
+        </div>
+        <div class="header-title">详细资料</div>
+        <div class="header-right"></div>
+      </header>
+      <div class="main-content" id="profileContent"></div>
+    </section>
+
+    <!-- ===== Floating Minimized Call Pill ===== -->
+    <button type="button" class="call-floating-pill hidden" id="callFloatingPill">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      <span id="callPillTimer">00:00</span>
+    </button>
+
+    <!-- ===== Voice / Video Call Overlay ===== -->
+    <section class="call-overlay hidden" id="callOverlay">
+      <div class="call-top-bar">
+        <button type="button" class="call-min-btn" id="callMinBtn" aria-label="缩小通话界面">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+        <span class="call-mode-tag" id="callModeTag">语音通话</span>
+        <span style="width:38px;"></span>
+      </div>
+
+      <video id="remoteVideoEl" class="remote-video-full hidden" autoplay playsinline></video>
+      <audio id="remoteAudioEl" autoplay playsinline></audio>
+      <div class="video-pip hidden" id="videoPip">
+        <video id="localVideoEl" autoplay playsinline muted></video>
+        <div class="video-pip-fallback hidden" id="videoPipFallback">本地模拟画面</div>
+      </div>
+
+      <div class="call-center">
+        <div class="call-avatar-ring ringing" id="callAvatarRing">
+          <div class="call-avatar-big" id="callAvatar">林</div>
+        </div>
+        <h2 class="call-peer-name" id="callPeerName">林晚</h2>
+        <p class="call-status-text" id="callStatusText">正在等待对方接受邀请（20秒未接听自动挂断）...</p>
+      </div>
+
+      <div class="call-controls" id="callControls"></div>
+    </section>
+
+    <!-- ===== Generic Modal Container ===== -->
+    <div class="modal-backdrop hidden" id="modalBackdrop">
+      <div class="modal-card" id="modalCard"></div>
+    </div>
+
+    <!-- ===== Image Lightbox ===== -->
+    <div class="lightbox hidden" id="lightbox">
+      <img id="lightboxImg" src="" alt="图片预览">
+      <div class="lightbox-bar">
+        <button type="button" class="lightbox-btn" id="lightboxDownloadBtn">保存图片</button>
+        <button type="button" class="lightbox-btn" id="lightboxCloseBtn">关闭</button>
+      </div>
+    </div>
+
+    <!-- ===== Toast ===== -->
+    <div class="toast hidden" id="toast"></div>
+  </div>
+
+  <!-- Helpful subtle side note on wide desktop screens -->
+  <aside class="desktop-note" aria-hidden="true">
+    <strong>LL · 安全通讯</strong>
+    <span>手机优先交互设计，电脑端居中呈现。</span>
+    <span>支持直接打字或粘贴文本/图片、点击「+」上传文件、发起语音与视频通话。</span>
+    <span>支持跨设备远程通讯：在两部手机或电脑上打开本文件并分别注册名字，通过「通讯录 → 添加好友」输入对方名字即可加密直连互聊、传文件及音视频通话。</span>
+  </aside>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "ll_comm_v1";
+  const CHANNEL_NAME = "ll_comm_channel";
+  const MAX_STORED_FILE_BYTES = 2 * 1024 * 1024; // 2MB persisted limit for localStorage safety
+
+  const AVATAR_COLORS = [
+    "#07C160", "#2D8CF0", "#FA8C16", "#722ED1",
+    "#13C2C2", "#EB2F96", "#2F54EB", "#52C41A", "#E85D75"
+  ];
+
+  const FONT_MAP = ["sm", "md", "lg", "xl"];
+  const FONT_LABELS = { sm: "小", md: "标准", lg: "大", xl: "特大" };
+  const THEME_META = {
+    light: { color: "#EDEDED", label: "经典浅色" },
+    dark: { color: "#161618", label: "深邃暗夜" },
+    warm: { color: "#EFE9DC", label: "柔光护眼" }
+  };
+
+  /* ================= Safe Storage Helpers ================= */
+  function safeLoad() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function safeSave(data) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function defaultState() {
+    const now = Date.now();
+    return {
+      users: ["林晚", "陈默"],
+      currentUser: null,
+      friendsByUser: {
+        "林晚": ["陈默"],
+        "陈默": ["林晚"]
+      },
+      messages: {
+        // conversation key is sorted pair "A||B"
+      },
+      unread: {},
+      settings: {
+        theme: "light",
+        font: "md",
+        ringtone: "classic",
+        customRingtones: []
+      },
+      createdAt: now
+    };
+  }
+
+  let state = safeLoad() || defaultState();
+  if (!Array.isArray(state.users)) state.users = ["林晚", "陈默"];
+  if (!state.friendsByUser) state.friendsByUser = {};
+  if (!state.messages) state.messages = {};
+  if (!state.unread) state.unread = {};
+  if (!state.settings) state.settings = { theme: "light", font: "md", ringtone: "classic", customRingtones: [] };
+  if (!state.settings.ringtone) state.settings.ringtone = "classic";
+  if (!Array.isArray(state.settings.customRingtones)) state.settings.customRingtones = [];
+
+  // Ephemeral memory store for large files exceeding localStorage quota
+  const memoryFiles = new Map();
+  const memoryAudio = new Map(); // id -> dataUrl for large custom ringtones (>1.5MB)
+  const MAX_STORED_AUDIO_BYTES = 1.5 * 1024 * 1024;
+  const BUILTIN_RINGTONES = [
+    { id: "classic", name: "经典嘟嘟声", desc: "参考微信/电话标准双音拨号回铃" },
+    { id: "chime", name: "清脆风铃", desc: "轻柔上扬的钟琴旋律，柔和不刺耳" },
+    { id: "piano", name: "温暖钢琴", desc: "舒缓和弦循环，适合日常语音视频" },
+    { id: "marimba", name: "欢快木琴", desc: "明快节奏的木琴拨奏提示音" }
+  ];
+  let previewingRingId = null;
+  let customAudioPlayer = null;
+  const CALL_RING_TIMEOUT_MS = 20000; // 拨号音最长持续 20 秒
+
+  /* ================= Cross-Device WebRTC (PeerJS) Engine ================= */
+  const PEER_PREFIX = "ll-comm-v1-";
+  const PEER_CONFIG = {
+    debug: 0,
+    config: {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:global.stun.twilio.com:3478" }
+      ]
+    }
+  };
+  let peerInstance = null;
+  let peerStatus = "offline"; // "offline" | "connecting" | "online"
+  let peerStatusText = "离线/本地模式";
+  const dataConns = new Map(); // peerName -> DataConnection
+  const pendingOutbox = new Map(); // peerName -> Array<payload>
+  let activeMediaCall = null;
+  let pendingIncomingMediaCall = null;
+  let remoteStream = null;
+  let peerReconnectTimer = null;
+
+  function nameToPeerId(name) {
+    const clean = String(name || "").trim();
+    const bytes = typeof TextEncoder !== "undefined"
+      ? new TextEncoder().encode(clean)
+      : unescape(encodeURIComponent(clean)).split("").map((c) => c.charCodeAt(0));
+    let hex = "";
+    for (let i = 0; i < bytes.length; i++) {
+      hex += Number(bytes[i]).toString(16).padStart(2, "0");
+    }
+    return PEER_PREFIX + hex;
+  }
+
+  function updateConnIndicator() {
+    const dot = document.getElementById("headerConnDot");
+    const pill = document.getElementById("headerConnPill");
+    if (dot) dot.className = "conn-dot " + peerStatus;
+    if (pill) pill.title = "远程连接状态：" + peerStatusText;
+  }
+
+  function destroyPeer() {
+    clearTimeout(peerReconnectTimer);
+    dataConns.forEach((c) => { try { c.close(); } catch (e) {} });
+    dataConns.clear();
+    if (activeMediaCall) { try { activeMediaCall.close(); } catch (e) {} activeMediaCall = null; }
+    if (pendingIncomingMediaCall) { try { pendingIncomingMediaCall.close(); } catch (e) {} pendingIncomingMediaCall = null; }
+    if (peerInstance) {
+      try { peerInstance.destroy(); } catch (e) {}
+      peerInstance = null;
+    }
+    peerStatus = "offline";
+    peerStatusText = "离线/本地模式";
+    updateConnIndicator();
+  }
+
+  function initPeer() {
+    destroyPeer();
+    if (!state.currentUser) return;
+    if (typeof window.Peer === "undefined") {
+      peerStatus = "offline";
+      peerStatusText = "未加载远程引擎（离线/本地模式）";
+      updateConnIndicator();
+      return;
+    }
+    peerStatus = "connecting";
+    peerStatusText = "正在连接远程信令服务器...";
+    updateConnIndicator();
+
+    const myId = nameToPeerId(state.currentUser);
+    try {
+      peerInstance = new window.Peer(myId, PEER_CONFIG);
+    } catch (e) {
+      peerStatus = "offline";
+      peerStatusText = "远程引擎初始化失败";
+      updateConnIndicator();
+      return;
+    }
+
+    peerInstance.on("open", () => {
+      peerStatus = "online";
+      peerStatusText = "已联网，可跨设备直连通讯";
+      updateConnIndicator();
+    });
+
+    peerInstance.on("connection", (conn) => {
+      setupIncomingDataConn(conn);
+    });
+
+    peerInstance.on("call", (mediaCall) => {
+      handleIncomingMediaCall(mediaCall);
+    });
+
+    peerInstance.on("disconnected", () => {
+      if (!peerInstance) return;
+      peerStatus = "connecting";
+      peerStatusText = "连接断开，正在重连...";
+      updateConnIndicator();
+      clearTimeout(peerReconnectTimer);
+      peerReconnectTimer = setTimeout(() => {
+        try { if (peerInstance && peerInstance.disconnected && !peerInstance.destroyed) peerInstance.reconnect(); } catch (e) {}
+      }, 2500);
+    });
+
+    peerInstance.on("error", (err) => {
+      const t = err && err.type ? err.type : "";
+      if (t === "unavailable-id") {
+        peerStatus = "offline";
+        peerStatusText = "该名字已在其他设备在线";
+        updateConnIndicator();
+        showToast("「" + state.currentUser + "」已在其他设备在线，请切换或新注册名字");
+      } else if (t === "peer-unavailable") {
+        // Remote peer is currently offline; handled silently per-message
+      } else if (t === "network" || t === "server-error" || t === "socket-error") {
+        peerStatus = "offline";
+        peerStatusText = "远程信令暂不可用（本地模式）";
+        updateConnIndicator();
+      }
+    });
+  }
+
+  function setupIncomingDataConn(conn) {
+    let remoteName = (conn.metadata && conn.metadata.name) ? String(conn.metadata.name) : "";
+    conn.on("data", (packet) => {
+      if (!packet || typeof packet !== "object") return;
+      if (packet.from) remoteName = String(packet.from);
+      if (remoteName && !dataConns.has(remoteName)) dataConns.set(remoteName, conn);
+      handleRemotePacket(packet, conn);
+    });
+    conn.on("open", () => {
+      if (remoteName) {
+        dataConns.set(remoteName, conn);
+        flushOutbox(remoteName, conn);
+      }
+    });
+    conn.on("close", () => {
+      if (remoteName && dataConns.get(remoteName) === conn) dataConns.delete(remoteName);
+    });
+    conn.on("error", () => {
+      if (remoteName && dataConns.get(remoteName) === conn) dataConns.delete(remoteName);
+    });
+  }
+
+  function connectToPeer(peerName, onReady, onFail) {
+    if (!peerInstance || peerStatus !== "online" || !peerName) {
+      if (onFail) onFail();
+      return;
+    }
+    const existing = dataConns.get(peerName);
+    if (existing && existing.open) {
+      if (onReady) onReady(existing);
+      return;
+    }
+    try {
+      const conn = peerInstance.connect(nameToPeerId(peerName), {
+        reliable: true,
+        metadata: { name: state.currentUser }
+      });
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          if (onFail) onFail();
+        }
+      }, 6500);
+      conn.on("open", () => {
+        settled = true;
+        clearTimeout(timer);
+        dataConns.set(peerName, conn);
+        flushOutbox(peerName, conn);
+        if (onReady) onReady(conn);
+      });
+      conn.on("data", (packet) => {
+        handleRemotePacket(packet, conn);
+      });
+      conn.on("close", () => {
+        if (dataConns.get(peerName) === conn) dataConns.delete(peerName);
+      });
+      conn.on("error", () => {
+        clearTimeout(timer);
+        if (dataConns.get(peerName) === conn) dataConns.delete(peerName);
+        if (!settled) {
+          settled = true;
+          if (onFail) onFail();
+        }
+      });
+    } catch (e) {
+      if (onFail) onFail();
+    }
+  }
+
+  function flushOutbox(peerName, conn) {
+    const queue = pendingOutbox.get(peerName);
+    if (!queue || !queue.length || !conn || !conn.open) return;
+    while (queue.length > 0) {
+      const pkt = queue.shift();
+      try { conn.send(pkt); } catch (e) { break; }
+    }
+  }
+
+  function sendPacketToPeer(peerName, packet) {
+    if (!peerName) return;
+    const isDemoLocal = (peerName === "林晚" || peerName === "陈默");
+    if (peerStatus !== "online" || !peerInstance) {
+      // Queue for later when back online
+      const q = pendingOutbox.get(peerName) || [];
+      q.push(packet);
+      pendingOutbox.set(peerName, q);
+      if (packet.type === "chat_msg" && !isDemoLocal) {
+        updateMessageDelivery(peerName, packet.msg.id, "pending");
+      }
+      return;
+    }
+    connectToPeer(
+      peerName,
+      (conn) => {
+        try { conn.send(packet); } catch (e) {}
+      },
+      () => {
+        const q = pendingOutbox.get(peerName) || [];
+        q.push(packet);
+        pendingOutbox.set(peerName, q);
+        if (packet.type === "chat_msg") {
+          updateMessageDelivery(peerName, packet.msg.id, "pending");
+        }
+      }
+    );
+  }
+
+  function updateMessageDelivery(peerName, msgId, status) {
+    if (!state.currentUser) return;
+    const key = convKey(state.currentUser, peerName);
+    const msgs = state.messages[key] || [];
+    const target = msgs.find((x) => x.id === msgId);
+    if (target && target.delivery !== status) {
+      target.delivery = status;
+      persist();
+      if (activeChatPeer === peerName) renderMessages();
+    }
+  }
+
+  function playSoftChime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 660;
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.04, audioCtx.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.25);
+    } catch (e) {}
+  }
+
+  function handleRemotePacket(packet, conn) {
+    if (!packet || !state.currentUser) return;
+    const sender = packet.from ? String(packet.from).trim() : "";
+    if (!sender || sender === state.currentUser) return;
+
+    if (packet.type === "rename" && packet.oldName && packet.from) {
+      const oldN = String(packet.oldName).trim();
+      const newN = String(packet.from).trim();
+      if (oldN && newN && oldN !== newN && oldN !== state.currentUser) {
+        migrateUserName(oldN, newN);
+        persist();
+        renderAll();
+        if (activeChatPeer === newN) renderMessages();
+        showToast("好友「" + oldN + "」已改名为「" + newN + "」");
+      }
+      return;
+    }
+
+    if (packet.type === "hello") {
+      if (!state.users.includes(sender)) state.users.push(sender);
+      ensureFriendPair(state.currentUser, sender);
+      persist();
+      renderAll();
+      showToast("已与「" + sender + "」建立远程连接");
+      return;
+    }
+
+    if (packet.type === "chat_msg" && packet.msg) {
+      const incoming = Object.assign({}, packet.msg);
+      if (!state.users.includes(sender)) state.users.push(sender);
+      ensureFriendPair(state.currentUser, sender);
+      const key = convKey(state.currentUser, sender);
+      if (!state.messages[key]) state.messages[key] = [];
+      // Deduplicate by message id
+      if (!state.messages[key].some((x) => x.id === incoming.id)) {
+        if (incoming.type === "image" || incoming.type === "file") {
+          if (incoming.dataUrl && incoming.dataUrl.length > MAX_STORED_FILE_BYTES * 1.4) {
+            memoryFiles.set(incoming.id, incoming.dataUrl);
+            incoming.dataUrl = null;
+          }
+        }
+        state.messages[key].push(incoming);
+        if (activeChatPeer !== sender) {
+          const uKey = state.currentUser + "<-" + sender;
+          state.unread[uKey] = (state.unread[uKey] || 0) + 1;
+          playSoftChime();
+          showToast("收到 " + sender + " 的新消息");
+        }
+        persist();
+        if (activeChatPeer === sender) {
+          renderMessages();
+          scrollMessagesToBottom();
+        }
+        renderAll();
+      }
+      // Send delivery acknowledgement back
+      try {
+        if (conn && conn.open) conn.send({ type: "msg_ack", from: state.currentUser, msgId: incoming.id });
+      } catch (e) {}
+      return;
+    }
+
+    if (packet.type === "msg_ack" && packet.msgId) {
+      updateMessageDelivery(sender, packet.msgId, "delivered");
+      return;
+    }
+
+    if (packet.type === "call_invite") {
+      if (!state.users.includes(sender)) state.users.push(sender);
+      ensureFriendPair(state.currentUser, sender);
+      startCall(sender, packet.mode || "voice", true);
+      return;
+    }
+
+    if (packet.type === "call_accept" && callState && callState.peer === sender) {
+      connectCall();
+      return;
+    }
+
+    if (packet.type === "call_end" && callState && callState.peer === sender) {
+      endCall(false, "对方已挂断");
+    }
+  }
+
+  function handleIncomingMediaCall(mediaCall) {
+    pendingIncomingMediaCall = mediaCall;
+    const fromName = (mediaCall.metadata && mediaCall.metadata.from) ? String(mediaCall.metadata.from) : "";
+    const mode = (mediaCall.metadata && mediaCall.metadata.mode) ? String(mediaCall.metadata.mode) : "voice";
+    if (fromName && (!callState || callState.peer !== fromName)) {
+      if (!state.users.includes(fromName)) state.users.push(fromName);
+      ensureFriendPair(state.currentUser, fromName);
+      startCall(fromName, mode, true);
+    }
+    mediaCall.on("stream", (stream) => {
+      attachRemoteStream(stream);
+    });
+    mediaCall.on("close", () => {
+      if (callState && callState.peer === fromName) endCall(false, "通话已结束");
+    });
+  }
+
+  function attachRemoteStream(stream) {
+    remoteStream = stream;
+    const remoteAudio = document.getElementById("remoteAudioEl");
+    const remoteVideo = document.getElementById("remoteVideoEl");
+    if (remoteAudio) {
+      remoteAudio.srcObject = stream;
+      remoteAudio.play().catch(() => {});
+    }
+    if (remoteVideo && stream.getVideoTracks && stream.getVideoTracks().length > 0) {
+      remoteVideo.srcObject = stream;
+      remoteVideo.classList.remove("hidden");
+      callOverlay.classList.add("has-remote-video");
+      remoteVideo.play().catch(() => {});
+    }
+  }
+
+  // Cross-tab BroadcastChannel for real-time local testing
+  let bc = null;
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      bc = new BroadcastChannel(CHANNEL_NAME);
+      bc.onmessage = (ev) => handleRemoteEvent(ev.data);
+    }
+  } catch (e) { bc = null; }
+
+  window.addEventListener("storage", (ev) => {
+    if (ev.key === STORAGE_KEY && ev.newValue) {
+      try {
+        const fresh = JSON.parse(ev.newValue);
+        const keepUser = state.currentUser;
+        state = fresh;
+        state.currentUser = keepUser;
+        applySettings();
+        renderAll();
+      } catch (e) {}
+    }
+  });
+
+  function broadcast(payload) {
+    if (bc) {
+      try { bc.postMessage(payload); } catch (e) {}
+    }
+  }
+
+  function persist(broadcastType) {
+    const ok = safeSave(state);
+    if (!ok) {
+      showToast("本地存储空间接近上限，大文件仅保留在当前会话");
+    }
+    if (broadcastType) broadcast({ type: broadcastType, from: state.currentUser });
+  }
+
+  /* ================= UI Runtime State ================= */
+  let authMode = "register"; // "register" | "login"
+  let activeTab = "chat"; // "chat" | "contacts" | "settings"
+  let searchQuery = "";
+  let contactSearch = "";
+  let activeChatPeer = null;
+  let activeProfilePeer = null;
+  let plusOpen = false;
+  let toastTimer = null;
+  let lightboxState = null;
+
+  // Call State
+  let callState = null;
+  let callTimerInterval = null;
+  let callRingTimeout = null;
+  let localStream = null;
+  let audioCtx = null;
+  let ringInterval = null;
+
+  /* ================= Utilities ================= */
+  function escapeHtml(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function linkify(text) {
+    const safe = escapeHtml(text);
+    return safe.replace(/(https?:\/\/[^\s<]+)/g, (url) => {
+      return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>';
+    });
+  }
+
+  function convKey(a, b) {
+    return [a, b].sort((x, y) => x.localeCompare(y, "zh-CN")).join("||");
+  }
+
+  function avatarColor(name) {
+    let hash = 0;
+    const s = String(name || "");
+    for (let i = 0; i < s.length; i++) {
+      hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+    }
+    return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+  }
+
+  function avatarInitial(name) {
+    const s = String(name || "?").trim();
+    return s ? s.slice(0, 1).toUpperCase() : "?";
+  }
+
+  function formatTime(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    const now = new Date();
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    if (d.toDateString() === now.toDateString()) return hh + ":" + mm;
+    const yest = new Date(now);
+    yest.setDate(now.getDate() - 1);
+    if (d.toDateString() === yest.toDateString()) return "昨天 " + hh + ":" + mm;
+    return (d.getMonth() + 1) + "/" + d.getDate() + " " + hh + ":" + mm;
+  }
+
+  function formatDuration(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes && bytes !== 0) return "";
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  function fileExt(filename) {
+    const parts = String(filename || "").split(".");
+    if (parts.length < 2) return "FILE";
+    return parts.pop().slice(0, 4).toUpperCase();
+  }
+
+  function getGroupLetter(name) {
+    const s = String(name || "").trim();
+    if (!s) return "#";
+    const first = s[0];
+    if (/[A-Za-z]/.test(first)) return first.toUpperCase();
+    // Simple zh initial grouping fallback using localeCompare against boundary chars
+    const boundaries = [
+      ["A", "啊"], ["B", "八"], ["C", "擦"], ["D", "搭"], ["E", "蛾"],
+      ["F", "发"], ["G", "噶"], ["H", "哈"], ["J", "击"], ["K", "喀"],
+      ["L", "拉"], ["M", "妈"], ["N", "拿"], ["O", "哦"], ["P", "啪"],
+      ["Q", "期"], ["R", "然"], ["S", "撒"], ["T", "塌"], ["W", "挖"],
+      ["X", "昔"], ["Y", "压"], ["Z", "匝"]
+    ];
+    let letter = "#";
+    for (let i = 0; i < boundaries.length; i++) {
+      if (first.localeCompare(boundaries[i][1], "zh-Hans-CN") >= 0) {
+        letter = boundaries[i][0];
+      }
+    }
+    return letter;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        () => showToast("已复制到剪贴板"),
+        () => fallbackCopy(text)
+      );
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showToast("已复制到剪贴板");
+    } catch (e) {
+      showToast("复制失败，请手动选中复制");
+    }
+    document.body.removeChild(ta);
+  }
+
+  function getFriends(user) {
+    if (!user) return [];
+    const list = state.friendsByUser[user] || [];
+    return list.filter((n) => n !== user);
+  }
+
+  function ensureFriendPair(a, b) {
+    if (!a || !b || a === b) return;
+    if (!state.friendsByUser[a]) state.friendsByUser[a] = [];
+    if (!state.friendsByUser[b]) state.friendsByUser[b] = [];
+    if (!state.friendsByUser[a].includes(b)) state.friendsByUser[a].push(b);
+    if (!state.friendsByUser[b].includes(a)) state.friendsByUser[b].push(a);
+  }
+
+  function migrateUserName(oldName, newName) {
+    if (!oldName || !newName || oldName === newName) return false;
+    // 1. Update users list
+    const uIdx = state.users.indexOf(oldName);
+    if (uIdx !== -1) state.users[uIdx] = newName;
+    if (!state.users.includes(newName)) state.users.push(newName);
+    state.users = Array.from(new Set(state.users));
+
+    // 2. Update friendsByUser keys & entries
+    const newFriendsMap = {};
+    Object.keys(state.friendsByUser).forEach((k) => {
+      const targetKey = k === oldName ? newName : k;
+      const list = (state.friendsByUser[k] || []).map((n) => (n === oldName ? newName : n));
+      newFriendsMap[targetKey] = Array.from(new Set((newFriendsMap[targetKey] || []).concat(list))).filter((n) => n !== targetKey);
+    });
+    state.friendsByUser = newFriendsMap;
+
+    // 3. Migrate messages keys & from/to fields
+    const newMessages = {};
+    Object.keys(state.messages).forEach((k) => {
+      const parts = k.split("||");
+      const a = parts[0] === oldName ? newName : parts[0];
+      const b = parts[1] === oldName ? newName : parts[1];
+      const targetKey = convKey(a, b);
+      const list = (state.messages[k] || []).map((m) => Object.assign({}, m, {
+        from: m.from === oldName ? newName : m.from,
+        to: m.to === oldName ? newName : m.to
+      }));
+      const merged = (newMessages[targetKey] || []).concat(list);
+      const seen = new Set();
+      newMessages[targetKey] = merged.filter((m) => {
+        if (!m || !m.id || seen.has(m.id)) return false;
+        seen.add(m.id);
+        return true;
+      }).sort((x, y) => (x.ts || 0) - (y.ts || 0));
+    });
+    state.messages = newMessages;
+
+    // 4. Migrate unread keys ("to<-from")
+    const newUnread = {};
+    Object.keys(state.unread).forEach((k) => {
+      const parts = k.split("<-");
+      const to = parts[0] === oldName ? newName : parts[0];
+      const from = parts[1] === oldName ? newName : parts[1];
+      const tk = to + "<-" + from;
+      newUnread[tk] = (newUnread[tk] || 0) + (state.unread[k] || 0);
+    });
+    state.unread = newUnread;
+
+    // 5. Update active references
+    if (state.currentUser === oldName) state.currentUser = newName;
+    if (activeChatPeer === oldName) {
+      activeChatPeer = newName;
+      const t = document.getElementById("chatRoomTitle");
+      if (t) t.textContent = newName;
+    }
+    if (activeProfilePeer === oldName) activeProfilePeer = newName;
+    if (callState && callState.peer === oldName) {
+      callState.peer = newName;
+      const pEl = document.getElementById("callPeerName");
+      if (pEl) pEl.textContent = newName;
+    }
+    return true;
+  }
+
+  /* ================= Settings ================= */
+  function applySettings() {
+    const theme = THEME_META[state.settings.theme] ? state.settings.theme : "light";
+    const font = FONT_MAP.includes(state.settings.font) ? state.settings.font : "md";
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.setAttribute("data-font", font);
+    const metaTheme = document.getElementById("meta-theme-color");
+    if (metaTheme) metaTheme.setAttribute("content", THEME_META[theme].color);
+  }
+
+  /* ================= Auth Screen ================= */
+  const authScreen = document.getElementById("authScreen");
+  const authTabRegister = document.getElementById("authTabRegister");
+  const authTabLogin = document.getElementById("authTabLogin");
+  const authLabel = document.getElementById("authLabel");
+  const authNameInput = document.getElementById("authNameInput");
+  const authError = document.getElementById("authError");
+  const authSubmitBtn = document.getElementById("authSubmitBtn");
+  const authHint = document.getElementById("authHint");
+  const authQuickUsers = document.getElementById("authQuickUsers");
+  const authChipRow = document.getElementById("authChipRow");
+
+  function updateAuthUI() {
+    const isReg = authMode === "register";
+    authTabRegister.classList.toggle("active", isReg);
+    authTabLogin.classList.toggle("active", !isReg);
+    authLabel.textContent = isReg ? "请输入你的名字完成注册" : "请输入已注册的名字登录";
+    authSubmitBtn.textContent = isReg ? "立即注册并进入" : "直接登录";
+    authHint.innerHTML = isReg
+      ? "首次进入需先注册；无需手机号、密码或验证码。<br>支持跨设备端到端直连通讯，聊天记录仅存于本地。"
+      : "只需输入已注册的名字即可进入，无需任何验证。";
+    authError.textContent = "";
+
+    if (!isReg && state.users.length > 0) {
+      authQuickUsers.classList.remove("hidden");
+      authChipRow.innerHTML = state.users
+        .map((u) => '<button type="button" class="auth-chip" data-pick-user="' + escapeHtml(u) + '">' + escapeHtml(u) + '</button>')
+        .join("");
+      authChipRow.querySelectorAll("[data-pick-user]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          authNameInput.value = btn.getAttribute("data-pick-user");
+          authNameInput.focus();
+        });
+      });
+    } else {
+      authQuickUsers.classList.add("hidden");
+    }
+  }
+
+  function handleAuthSubmit() {
+    const name = authNameInput.value.trim();
+    if (!name) {
+      authError.textContent = "请先输入名字";
+      authNameInput.focus();
+      return;
+    }
+    if (name.includes("||")) {
+      authError.textContent = "名字不能包含特殊字符 ||";
+      return;
+    }
+
+    if (authMode === "register") {
+      if (state.users.includes(name)) {
+        authError.textContent = "「" + name + "」已注册，请切换到“登录”直接进入";
+        return;
+      }
+      state.users.push(name);
+      state.currentUser = name;
+      if (!state.friendsByUser[name]) state.friendsByUser[name] = [];
+      // Automatically connect the friendly sample contact 林晚 with a welcome note for easy first-time exploration
+      if (state.users.includes("林晚") && name !== "林晚") {
+        ensureFriendPair(name, "林晚");
+        const key = convKey(name, "林晚");
+        if (!state.messages[key] || state.messages[key].length === 0) {
+          state.messages[key] = [
+            {
+              id: "m_" + Date.now(),
+              from: "林晚",
+              to: name,
+              type: "text",
+              content: "你好，" + name + "！欢迎使用 LL 通讯。\n你可以直接给我发消息、粘贴内容，或点击右下角「+」体验上传文件、语音通话和视频通话；也可以去「通讯录」添加其他已注册好友。",
+              ts: Date.now()
+            }
+          ];
+        }
+      }
+      persist("sync");
+      showToast("注册成功，欢迎 " + name);
+    } else {
+      if (!state.users.includes(name)) {
+        authError.textContent = "未找到「" + name + "」，请先切换到“注册”";
+        return;
+      }
+      state.currentUser = name;
+      persist("sync");
+      showToast("已登录：" + name);
+    }
+
+    authNameInput.value = "";
+    authScreen.classList.add("hidden");
+    activeChatPeer = null;
+    activeProfilePeer = null;
+    document.getElementById("chatRoomView").classList.add("hidden");
+    document.getElementById("profileView").classList.add("hidden");
+    activeTab = "chat";
+    initPeer();
+    renderAll();
+  }
+
+  authTabRegister.addEventListener("click", () => { authMode = "register"; updateAuthUI(); });
+  authTabLogin.addEventListener("click", () => { authMode = "login"; updateAuthUI(); });
+  authSubmitBtn.addEventListener("click", handleAuthSubmit);
+  authNameInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") handleAuthSubmit();
+  });
+
+  /* ================= Render Header & Tabs ================= */
+  function getTotalUnread() {
+    if (!state.currentUser) return 0;
+    const friends = getFriends(state.currentUser);
+    let total = 0;
+    friends.forEach((f) => {
+      const k = state.currentUser + "<-" + f;
+      total += state.unread[k] || 0;
+    });
+    return total;
+  }
+
+  function renderNavBadges() {
+    const total = getTotalUnread();
+    const badge = document.getElementById("navChatBadge");
+    if (total > 0) {
+      badge.textContent = total > 99 ? "99+" : String(total);
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
+    }
+
+    document.querySelectorAll(".tab-item").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-tab") === activeTab);
+    });
+  }
+
+  function renderHeader() {
+    const left = document.getElementById("headerLeft");
+    const title = document.getElementById("headerTitle");
+    const right = document.getElementById("headerRight");
+
+    if (activeTab === "chat") {
+      left.innerHTML = state.currentUser
+        ? '<button type="button" class="privacy-pill" id="headerConnPill" title="查看远程连接状态"><span class="conn-dot ' + peerStatus + '" id="headerConnDot"></span>' + escapeHtml(state.currentUser) + '</button>'
+        : "";
+      title.textContent = "LL";
+      right.innerHTML = '<button type="button" class="icon-btn" id="hdrAddFriendBtn" title="添加好友" aria-label="添加好友"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></button>';
+      document.getElementById("hdrAddFriendBtn").addEventListener("click", openAddFriendModal);
+      const cp = document.getElementById("headerConnPill");
+      if (cp) cp.addEventListener("click", () => { if (peerStatus !== "online") { initPeer(); } showToast("远程状态：" + peerStatusText); });
+    } else if (activeTab === "contacts") {
+      left.innerHTML = "";
+      title.textContent = "通讯录";
+      right.innerHTML =
+        '<button type="button" class="icon-btn" id="hdrSwitchUserBtn" title="切换账号" aria-label="切换账号"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg></button>' +
+        '<button type="button" class="icon-btn" id="hdrAddContactBtn" title="添加好友" aria-label="添加好友"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg></button>';
+      document.getElementById("hdrAddContactBtn").addEventListener("click", openAddFriendModal);
+      document.getElementById("hdrSwitchUserBtn").addEventListener("click", openSwitchAccountModal);
+    } else {
+      left.innerHTML = "";
+      title.textContent = "设置";
+      right.innerHTML = "";
+    }
+  }
+
+  /* ================= Render Tab 1: Chat List ================= */
+  function messagePreviewText(msg) {
+    if (!msg) return "点击开始聊天";
+    if (msg.type === "image") return "[图片] " + (msg.fileName || "");
+    if (msg.type === "file") return "[文件] " + (msg.fileName || "");
+    if (msg.type === "call") return msg.callMode === "video" ? "[视频通话]" : "[语音通话]";
+    return String(msg.content || "").replace(/\s+/g, " ");
+  }
+
+  function renderChatList() {
+    const main = document.getElementById("mainContent");
+    const friends = getFriends(state.currentUser);
+    const items = friends
+      .map((peer) => {
+        const key = convKey(state.currentUser, peer);
+        const msgs = state.messages[key] || [];
+        const last = msgs[msgs.length - 1] || null;
+        return {
+          peer,
+          last,
+          ts: last ? last.ts : 0,
+          unread: state.unread[state.currentUser + "<-" + peer] || 0
+        };
+      })
+      .filter((item) => {
+        if (!searchQuery.trim()) return true;
+        const q = searchQuery.trim().toLowerCase();
+        return item.peer.toLowerCase().includes(q) || messagePreviewText(item.last).toLowerCase().includes(q);
+      })
+      .sort((a, b) => b.ts - a.ts || a.peer.localeCompare(b.peer, "zh-CN"));
+
+    let html =
+      '<div class="search-wrap">' +
+        '<div class="search-box">' +
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted)"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+          '<input type="text" id="chatSearchInput" placeholder="搜索聊天对象" value="' + escapeHtml(searchQuery) + '">' +
+        '</div>' +
+      '</div>';
+
+    if (items.length === 0) {
+      html +=
+        '<div class="empty-state">' +
+          '<div class="empty-state-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>' +
+          '<p class="empty-state-title">' + (friends.length === 0 ? "暂无聊天对象" : "未找到匹配的聊天") + '</p>' +
+          '<p class="empty-state-desc">' + (friends.length === 0 ? "前往「通讯录」添加已注册好友后即可开始聊天。" : "尝试更换搜索关键词。") + '</p>' +
+          (friends.length === 0 ? '<button type="button" class="pill-btn" id="emptyGoAddBtn">去添加好友</button>' : '') +
+        '</div>';
+    } else {
+      html += '<div class="list-container">';
+      items.forEach((it) => {
+        const badgeHtml = it.unread > 0 ? '<span class="avatar-badge">' + (it.unread > 99 ? "99+" : it.unread) + '</span>' : "";
+        html +=
+          '<div class="list-row" data-open-chat="' + escapeHtml(it.peer) + '">' +
+            '<div class="avatar" style="background:' + avatarColor(it.peer) + '">' + escapeHtml(avatarInitial(it.peer)) + badgeHtml + '</div>' +
+            '<div class="row-body">' +
+              '<div class="row-top">' +
+                '<span class="row-name">' + escapeHtml(it.peer) + '</span>' +
+                '<span class="row-time">' + formatTime(it.ts) + '</span>' +
+              '</div>' +
+              '<div class="row-preview">' + escapeHtml(messagePreviewText(it.last)) + '</div>' +
+            '</div>' +
+          '</div>';
+      });
+      html += '</div>';
+    }
+
+    main.innerHTML = html;
+
+    const searchInput = document.getElementById("chatSearchInput");
+    if (searchInput) {
+      searchInput.addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        const pos = searchInput.selectionStart;
+        renderChatList();
+        const again = document.getElementById("chatSearchInput");
+        if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+      });
+    }
+
+    const goAdd = document.getElementById("emptyGoAddBtn");
+    if (goAdd) goAdd.addEventListener("click", openAddFriendModal);
+
+    main.querySelectorAll("[data-open-chat]").forEach((row) => {
+      row.addEventListener("click", () => openChatRoom(row.getAttribute("data-open-chat")));
+    });
+  }
+
+  /* ================= Render Tab 2: Contacts ================= */
+  function renderContacts() {
+    const main = document.getElementById("mainContent");
+    const friends = getFriends(state.currentUser).filter((f) => {
+      if (!contactSearch.trim()) return true;
+      return f.toLowerCase().includes(contactSearch.trim().toLowerCase());
+    });
+
+    const groups = {};
+    friends.forEach((f) => {
+      const letter = getGroupLetter(f);
+      if (!groups[letter]) groups[letter] = [];
+      groups[letter].push(f);
+    });
+    const sortedLetters = Object.keys(groups).sort((a, b) => {
+      if (a === "#") return 1;
+      if (b === "#") return -1;
+      return a.localeCompare(b);
+    });
+
+    let html =
+      '<div class="search-wrap">' +
+        '<div class="search-box">' +
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted)"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+          '<input type="text" id="contactSearchInput" placeholder="搜索通讯录好友" value="' + escapeHtml(contactSearch) + '">' +
+        '</div>' +
+      '</div>' +
+      '<div class="list-container">' +
+        '<div class="list-row" id="rowAddFriend">' +
+          '<div class="contact-action-icon" style="background:#FA9D3B">' +
+            '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>' +
+          '</div>' +
+          '<div class="row-body"><div class="row-name">添加好友</div><div class="row-preview">输入对方已注册的名字即可添加</div></div>' +
+        '</div>' +
+        '<div class="list-row" id="rowRegisterMember">' +
+          '<div class="contact-action-icon" style="background:#07C160">' +
+            '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' +
+          '</div>' +
+          '<div class="row-body"><div class="row-name">已注册成员（' + state.users.length + '人）</div><div class="row-preview">查看名单或快速注册新名字</div></div>' +
+        '</div>' +
+      '</div>';
+
+    if (sortedLetters.length === 0) {
+      html +=
+        '<div class="empty-state">' +
+          '<p class="empty-state-title">还没有好友</p>' +
+          '<p class="empty-state-desc">点击上方「添加好友」，输入已注册的名字即可加入通讯录。</p>' +
+        '</div>';
+    } else {
+      sortedLetters.forEach((letter) => {
+        html += '<div class="section-letter">' + letter + '</div><div class="list-container">';
+        groups[letter].sort((a, b) => a.localeCompare(b, "zh-CN")).forEach((f) => {
+          html +=
+            '<div class="list-row" data-open-profile="' + escapeHtml(f) + '">' +
+              '<div class="avatar avatar-sm" style="background:' + avatarColor(f) + '">' + escapeHtml(avatarInitial(f)) + '</div>' +
+              '<div class="row-body"><div class="row-name">' + escapeHtml(f) + '</div></div>' +
+            '</div>';
+        });
+        html += '</div>';
+      });
+    }
+
+    main.innerHTML = html;
+
+    const cSearch = document.getElementById("contactSearchInput");
+    if (cSearch) {
+      cSearch.addEventListener("input", (e) => {
+        contactSearch = e.target.value;
+        const pos = cSearch.selectionStart;
+        renderContacts();
+        const again = document.getElementById("contactSearchInput");
+        if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+      });
+    }
+
+    document.getElementById("rowAddFriend").addEventListener("click", openAddFriendModal);
+    document.getElementById("rowRegisterMember").addEventListener("click", openDirectoryModal);
+    main.querySelectorAll("[data-open-profile]").forEach((row) => {
+      row.addEventListener("click", () => openProfile(row.getAttribute("data-open-profile")));
+    });
+  }
+
+  /* ================= Render Tab 3: Settings (STRICTLY Display Style & Font Size) ================= */
+  function renderSettings() {
+    const main = document.getElementById("mainContent");
+    const fontIdx = Math.max(0, FONT_MAP.indexOf(state.settings.font));
+    const currentRing = state.settings.ringtone || "classic";
+    const customList = state.settings.customRingtones || [];
+
+    const ringItemsHtml = BUILTIN_RINGTONES.map((r) => {
+      const active = currentRing === r.id;
+      const isPlaying = previewingRingId === r.id;
+      return (
+        '<div class="ring-item ' + (active ? "active" : "") + '">' +
+          '<button type="button" class="ring-item-main" data-select-ring="' + escapeHtml(r.id) + '">' +
+            '<span class="ring-radio"></span>' +
+            '<div class="ring-info">' +
+              '<div class="ring-name">' + escapeHtml(r.name) + '</div>' +
+              '<div class="ring-desc">' + escapeHtml(r.desc) + '</div>' +
+            '</div>' +
+          '</button>' +
+          '<div class="ring-actions">' +
+            '<button type="button" class="ring-btn ' + (isPlaying ? "playing" : "") + '" data-preview-ring="' + escapeHtml(r.id) + '">' + (isPlaying ? "停止" : "试听") + '</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join("") + customList.map((r) => {
+      const active = currentRing === r.id;
+      const isPlaying = previewingRingId === r.id;
+      const missing = !r.dataUrl && !memoryAudio.has(r.id);
+      return (
+        '<div class="ring-item ' + (active ? "active" : "") + '">' +
+          '<button type="button" class="ring-item-main" data-select-ring="' + escapeHtml(r.id) + '">' +
+            '<span class="ring-radio"></span>' +
+            '<div class="ring-info">' +
+              '<div class="ring-name">' + escapeHtml(r.name) + '</div>' +
+              '<div class="ring-desc">' + (missing ? "大文件（仅当前会话有效，请重新上传）" : "自定义音频 · " + formatBytes(r.size || 0)) + '</div>' +
+            '</div>' +
+          '</button>' +
+          '<div class="ring-actions">' +
+            '<button type="button" class="ring-btn ' + (isPlaying ? "playing" : "") + '" data-preview-ring="' + escapeHtml(r.id) + '">' + (isPlaying ? "停止" : "试听") + '</button>' +
+            '<button type="button" class="ring-btn del" data-delete-ring="' + escapeHtml(r.id) + '" aria-label="删除">删除</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join("");
+
+    main.innerHTML =
+      '<div class="settings-group" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
+        '<div style="display:flex;align-items:center;gap:12px;min-width:0;">' +
+          '<div class="avatar avatar-sm" style="background:' + avatarColor(state.currentUser || "") + '">' + escapeHtml(avatarInitial(state.currentUser || "?")) + '</div>' +
+          '<div style="min-width:0;">' +
+            '<div style="font-size:0.75em;color:var(--text-secondary);">我的名字</div>' +
+            '<div style="font-size:1em;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(state.currentUser || "") + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<button type="button" class="ring-btn" id="settingsRenameBtn">修改名字</button>' +
+      '</div>' +
+
+      '<div class="settings-group">' +
+        '<h2 class="settings-group-title">' +
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>' +
+          '显示风格' +
+        '</h2>' +
+        '<div class="theme-grid">' +
+          '<button type="button" class="theme-card ' + (state.settings.theme === "light" ? "active" : "") + '" data-set-theme="light">' +
+            '<div class="theme-swatch">' +
+              '<div class="theme-swatch-top" style="background:#EDEDED"></div>' +
+              '<div class="theme-swatch-body" style="background:#F7F7F7"><span class="theme-swatch-dot" style="background:#FFFFFF"></span><span class="theme-swatch-dot" style="background:#95EC69"></span></div>' +
+            '</div>' +
+            '<span class="theme-label">经典浅色</span>' +
+          '</button>' +
+          '<button type="button" class="theme-card ' + (state.settings.theme === "dark" ? "active" : "") + '" data-set-theme="dark">' +
+            '<div class="theme-swatch">' +
+              '<div class="theme-swatch-top" style="background:#161618"></div>' +
+              '<div class="theme-swatch-body" style="background:#111111"><span class="theme-swatch-dot" style="background:#262628"></span><span class="theme-swatch-dot" style="background:#2B7A4B"></span></div>' +
+            '</div>' +
+            '<span class="theme-label">深邃暗夜</span>' +
+          '</button>' +
+          '<button type="button" class="theme-card ' + (state.settings.theme === "warm" ? "active" : "") + '" data-set-theme="warm">' +
+            '<div class="theme-swatch">' +
+              '<div class="theme-swatch-top" style="background:#EFE9DC"></div>' +
+              '<div class="theme-swatch-body" style="background:#F4EFE4"><span class="theme-swatch-dot" style="background:#FFFDF8"></span><span class="theme-swatch-dot" style="background:#C8E6CE"></span></div>' +
+            '</div>' +
+            '<span class="theme-label">柔光护眼</span>' +
+          '</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="settings-group">' +
+        '<h2 class="settings-group-title">' +
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>' +
+          '文字大小' +
+        '</h2>' +
+        '<div class="font-preview-box">' +
+          '<div class="preview-bubble other">预览文字大小效果</div>' +
+          '<div class="preview-bubble me">拖动手柄或点击下方档位即可实时生效</div>' +
+        '</div>' +
+        '<div class="font-slider-row">' +
+          '<span>A</span>' +
+          '<span>当前：<strong style="color:var(--text-primary)">' + FONT_LABELS[state.settings.font] + '</strong></span>' +
+          '<span style="font-size:1.25em;font-weight:700">A</span>' +
+        '</div>' +
+        '<input type="range" min="0" max="3" step="1" value="' + fontIdx + '" class="font-slider" id="fontSlider" aria-label="文字大小">' +
+        '<div class="font-steps">' +
+          FONT_MAP.map((k) => '<button type="button" class="font-step-btn ' + (state.settings.font === k ? "active" : "") + '" data-set-font="' + k + '">' + FONT_LABELS[k] + '</button>').join("") +
+        '</div>' +
+      '</div>' +
+
+      '<div class="settings-group">' +
+        '<h2 class="settings-group-title">' +
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' +
+          '拨号音 / 拨号音乐' +
+        '</h2>' +
+        '<div class="ring-list">' + ringItemsHtml + '</div>' +
+        '<button type="button" class="ring-add-btn" id="btnAddCustomRing">' +
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+          '添加自定义拨号音乐（MP3 / WAV / M4A）' +
+        '</button>' +
+        '<input type="file" id="customRingFileInput" accept="audio/*" class="hidden">' +
+        '<p class="ring-note">拨打或接听语音、视频通话时自动循环播放当前选中提示音。建议上传 1.5MB 以内的音频以便长期保存在本地。</p>' +
+      '</div>';
+
+    const rBtn = document.getElementById("settingsRenameBtn");
+    if (rBtn) rBtn.addEventListener("click", openRenameModal);
+
+    main.querySelectorAll("[data-set-theme]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.settings.theme = btn.getAttribute("data-set-theme");
+        applySettings();
+        persist();
+        renderSettings();
+        showToast("已切换为" + THEME_META[state.settings.theme].label);
+      });
+    });
+
+    const slider = document.getElementById("fontSlider");
+    slider.addEventListener("input", (e) => {
+      const k = FONT_MAP[Number(e.target.value)] || "md";
+      state.settings.font = k;
+      applySettings();
+      persist();
+      renderSettings();
+    });
+
+    main.querySelectorAll("[data-set-font]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.settings.font = btn.getAttribute("data-set-font");
+        applySettings();
+        persist();
+        renderSettings();
+      });
+    });
+
+    main.querySelectorAll("[data-select-ring]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-select-ring");
+        state.settings.ringtone = id;
+        persist();
+        const found = BUILTIN_RINGTONES.find((x) => x.id === id) || customList.find((x) => x.id === id);
+        showToast("已选择拨号音：" + (found ? found.name : "默认"));
+        renderSettings();
+      });
+    });
+
+    main.querySelectorAll("[data-preview-ring]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-preview-ring");
+        if (previewingRingId === id) {
+          stopPreviewRing();
+        } else {
+          previewingRingId = id;
+          startRingTone(id);
+        }
+        renderSettings();
+      });
+    });
+
+    main.querySelectorAll("[data-delete-ring]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-delete-ring");
+        if (previewingRingId === id) stopPreviewRing();
+        state.settings.customRingtones = (state.settings.customRingtones || []).filter((x) => x.id !== id);
+        memoryAudio.delete(id);
+        if (state.settings.ringtone === id) state.settings.ringtone = "classic";
+        persist();
+        showToast("已删除自定义拨号音");
+        renderSettings();
+      });
+    });
+
+    const addBtn = document.getElementById("btnAddCustomRing");
+    const ringFileInput = document.getElementById("customRingFileInput");
+    addBtn.addEventListener("click", () => {
+      ringFileInput.value = "";
+      ringFileInput.click();
+    });
+    ringFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const id = "ring_" + Date.now();
+        const canPersist = file.size <= MAX_STORED_AUDIO_BYTES;
+        if (!canPersist) {
+          memoryAudio.set(id, reader.result);
+          showToast("音频较大，已设为当前会话可用");
+        }
+        state.settings.customRingtones.push({
+          id,
+          name: file.name.replace(/\.[^.]+$/, ""),
+          size: file.size || 0,
+          dataUrl: canPersist ? reader.result : null
+        });
+        state.settings.ringtone = id;
+        stopPreviewRing();
+        persist();
+        showToast("已添加并设为当前拨号音");
+        renderSettings();
+      };
+      reader.onerror = () => showToast("读取音频文件失败");
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /* ================= Chat Room ================= */
+  const chatRoomView = document.getElementById("chatRoomView");
+  const messagesScroll = document.getElementById("messagesScroll");
+  const messageInput = document.getElementById("messageInput");
+  const sendMsgBtn = document.getElementById("sendMsgBtn");
+  const plusToggleBtn = document.getElementById("plusToggleBtn");
+  const plusPanel = document.getElementById("plusPanel");
+  const hiddenFileInput = document.getElementById("hiddenFileInput");
+
+  function openChatRoom(peer) {
+    activeChatPeer = peer;
+    document.getElementById("chatRoomTitle").textContent = peer;
+    // Clear unread
+    const uKey = state.currentUser + "<-" + peer;
+    if (state.unread[uKey]) {
+      delete state.unread[uKey];
+      persist();
+    }
+    plusOpen = false;
+    plusPanel.classList.add("hidden");
+    plusToggleBtn.classList.remove("open");
+    chatRoomView.classList.remove("hidden");
+    renderMessages();
+    renderNavBadges();
+    scrollMessagesToBottom();
+  }
+
+  function closeChatRoom() {
+    activeChatPeer = null;
+    plusOpen = false;
+    plusPanel.classList.add("hidden");
+    plusToggleBtn.classList.remove("open");
+    chatRoomView.classList.add("hidden");
+    renderAll();
+  }
+
+  function renderMessages() {
+    if (!activeChatPeer || !state.currentUser) return;
+    const key = convKey(state.currentUser, activeChatPeer);
+    const msgs = state.messages[key] || [];
+    let html = "";
+    let lastTs = 0;
+
+    if (msgs.length === 0) {
+      html = '<div class="time-divider">已建立对话，发送第一条消息吧</div>';
+    }
+
+    msgs.forEach((m) => {
+      if (m.ts - lastTs > 5 * 60 * 1000) {
+        html += '<div class="time-divider">' + formatTime(m.ts) + '</div>';
+      }
+      lastTs = m.ts;
+      const isMe = m.from === state.currentUser;
+      const avatarName = isMe ? state.currentUser : activeChatPeer;
+
+      let inner = "";
+      if (m.type === "text") {
+        inner = '<div class="msg-bubble" data-copy-msg="' + escapeHtml(m.id) + '" title="点击复制">' + linkify(m.content) + '</div>';
+      } else if (m.type === "image") {
+        const src = memoryFiles.get(m.id) || m.dataUrl || "";
+        inner = src
+          ? '<img class="msg-image" src="' + src + '" alt="' + escapeHtml(m.fileName || "图片") + '" data-preview-img="' + escapeHtml(m.id) + '">'
+          : '<div class="msg-bubble">[图片已过期] ' + escapeHtml(m.fileName || "") + '</div>';
+      } else if (m.type === "file") {
+        inner =
+          '<div class="msg-file-card">' +
+            '<div class="file-icon-box">' + escapeHtml(fileExt(m.fileName)) + '</div>' +
+            '<div class="file-meta">' +
+              '<div class="file-name">' + escapeHtml(m.fileName || "未命名文件") + '</div>' +
+              '<div class="file-size">' + formatBytes(m.fileSize) + '</div>' +
+            '</div>' +
+            '<button type="button" class="file-dl-btn" data-dl-file="' + escapeHtml(m.id) + '">下载</button>' +
+          '</div>';
+      } else if (m.type === "call") {
+        const icon = m.callMode === "video"
+          ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>'
+          : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+        inner =
+          '<div class="msg-bubble msg-call-bubble" data-recall="' + escapeHtml(m.callMode) + '">' +
+            icon + '<span>' + escapeHtml(m.content) + '</span>' +
+          '</div>';
+      }
+
+      html +=
+        '<div class="msg-row ' + (isMe ? "me" : "other") + '">' +
+          '<div class="avatar avatar-sm" style="background:' + avatarColor(avatarName) + '">' + escapeHtml(avatarInitial(avatarName)) + '</div>' +
+          '<div class="msg-content-wrap">' + inner + (isMe && m.delivery ? '<span class="msg-status-tag ' + m.delivery + '">' + (m.delivery === "delivered" ? "已送达" : "等待对方上线") + '</span>' : "") + '</div>' +
+        '</div>';
+    });
+
+    messagesScroll.innerHTML = html;
+
+    messagesScroll.querySelectorAll("[data-copy-msg]").forEach((el) => {
+      el.addEventListener("dblclick", () => {
+        const msgId = el.getAttribute("data-copy-msg");
+        const found = msgs.find((x) => x.id === msgId);
+        if (found && found.content) copyText(found.content);
+      });
+    });
+
+    messagesScroll.querySelectorAll("[data-preview-img]").forEach((img) => {
+      img.addEventListener("click", () => {
+        const msgId = img.getAttribute("data-preview-img");
+        const found = msgs.find((x) => x.id === msgId);
+        const src = memoryFiles.get(msgId) || (found && found.dataUrl) || "";
+        if (src) openLightbox(src, (found && found.fileName) || "image.png");
+      });
+    });
+
+    messagesScroll.querySelectorAll("[data-dl-file]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const msgId = btn.getAttribute("data-dl-file");
+        const found = msgs.find((x) => x.id === msgId);
+        if (!found) return;
+        const url = memoryFiles.get(msgId) || found.dataUrl;
+        if (!url) {
+          showToast("该文件超出本地存储限制，请重新发送");
+          return;
+        }
+        triggerDownload(url, found.fileName || "file");
+      });
+    });
+
+    messagesScroll.querySelectorAll("[data-recall]").forEach((el) => {
+      el.addEventListener("click", () => {
+        startCall(activeChatPeer, el.getAttribute("data-recall"));
+      });
+    });
+  }
+
+  function triggerDownload(url, filename) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast("已开始下载：" + filename);
+  }
+
+  function scrollMessagesToBottom() {
+    requestAnimationFrame(() => {
+      messagesScroll.scrollTop = messagesScroll.scrollHeight;
+    });
+  }
+
+  function pushMessage(peer, msgObj) {
+    const key = convKey(state.currentUser, peer);
+    if (!state.messages[key]) state.messages[key] = [];
+    state.messages[key].push(msgObj);
+    ensureFriendPair(state.currentUser, peer);
+    // Increase unread for peer
+    const uKey = peer + "<-" + state.currentUser;
+    state.unread[uKey] = (state.unread[uKey] || 0) + 1;
+    persist("new_message");
+    // Send to remote device via WebRTC DataChannel
+    if (msgObj.from === state.currentUser && msgObj.type !== "call") {
+      const wireMsg = Object.assign({}, msgObj);
+      if ((wireMsg.type === "image" || wireMsg.type === "file") && !wireMsg.dataUrl) {
+        wireMsg.dataUrl = memoryFiles.get(wireMsg.id) || null;
+      }
+      sendPacketToPeer(peer, { type: "chat_msg", from: state.currentUser, msg: wireMsg });
+    }
+    if (activeChatPeer === peer) {
+      renderMessages();
+      scrollMessagesToBottom();
+    }
+    renderNavBadges();
+  }
+
+  function sendTextMessage() {
+    if (!activeChatPeer) return;
+    const text = messageInput.value;
+    if (!text.trim()) return;
+    const msg = {
+      id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      from: state.currentUser,
+      to: activeChatPeer,
+      type: "text",
+      content: text,
+      ts: Date.now()
+    };
+    messageInput.value = "";
+    autoResizeInput();
+    pushMessage(activeChatPeer, msg);
+  }
+
+  function handleFilesSelected(files) {
+    if (!activeChatPeer || !files || files.length === 0) return;
+    Array.from(files).forEach((file) => {
+      const id = "f_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const isImage = file.type && file.type.startsWith("image/");
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        const canPersist = file.size <= MAX_STORED_FILE_BYTES;
+        if (!canPersist) {
+          memoryFiles.set(id, dataUrl);
+          showToast("文件较大，已通过当前会话发送");
+        }
+        pushMessage(activeChatPeer, {
+          id,
+          from: state.currentUser,
+          to: activeChatPeer,
+          type: isImage ? "image" : "file",
+          fileName: file.name || (isImage ? "pasted_image.png" : "file"),
+          fileSize: file.size || 0,
+          fileType: file.type || "",
+          dataUrl: canPersist ? dataUrl : null,
+          ts: Date.now()
+        });
+      };
+      reader.onerror = () => showToast("读取文件失败：" + file.name);
+      reader.readAsDataURL(file);
+    });
+    plusOpen = false;
+    plusPanel.classList.add("hidden");
+    plusToggleBtn.classList.remove("open");
+  }
+
+  function autoResizeInput() {
+    messageInput.style.height = "auto";
+    messageInput.style.height = Math.min(120, Math.max(40, messageInput.scrollHeight)) + "px";
+    sendMsgBtn.disabled = !messageInput.value.trim();
+  }
+
+  messageInput.addEventListener("input", autoResizeInput);
+  messageInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendTextMessage();
+    }
+  });
+
+  // Support pasting images directly from clipboard as well as text
+  messageInput.addEventListener("paste", (e) => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    const imgFiles = [];
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.startsWith("image/")) {
+        const f = items[i].getAsFile();
+        if (f) imgFiles.push(f);
+      }
+    }
+    if (imgFiles.length > 0) {
+      e.preventDefault();
+      handleFilesSelected(imgFiles);
+    }
+  });
+
+  sendMsgBtn.addEventListener("click", sendTextMessage);
+
+  plusToggleBtn.addEventListener("click", () => {
+    plusOpen = !plusOpen;
+    plusPanel.classList.toggle("hidden", !plusOpen);
+    plusToggleBtn.classList.toggle("open", plusOpen);
+    if (plusOpen) scrollMessagesToBottom();
+  });
+
+  document.getElementById("actionUploadFile").addEventListener("click", () => {
+    hiddenFileInput.value = "";
+    hiddenFileInput.click();
+  });
+
+  hiddenFileInput.addEventListener("change", (e) => {
+    handleFilesSelected(e.target.files);
+  });
+
+  document.getElementById("actionVoiceCall").addEventListener("click", () => {
+    if (activeChatPeer) startCall(activeChatPeer, "voice");
+  });
+
+  document.getElementById("actionVideoCall").addEventListener("click", () => {
+    if (activeChatPeer) startCall(activeChatPeer, "video");
+  });
+
+  document.getElementById("chatBackBtn").addEventListener("click", closeChatRoom);
+  document.getElementById("chatRoomInfoBtn").addEventListener("click", () => {
+    if (activeChatPeer) openProfile(activeChatPeer);
+  });
+
+  /* ================= Contact Profile Sub-page ================= */
+  const profileView = document.getElementById("profileView");
+  const profileContent = document.getElementById("profileContent");
+
+  function openProfile(peer) {
+    activeProfilePeer = peer;
+    profileContent.innerHTML =
+      '<div class="profile-card">' +
+        '<div class="avatar avatar-lg" style="background:' + avatarColor(peer) + '">' + escapeHtml(avatarInitial(peer)) + '</div>' +
+        '<div class="profile-info">' +
+          '<h3>' + escapeHtml(peer) + '</h3>' +
+          '<div class="profile-meta">LL 号：' + escapeHtml(peer) + ' · 已注册成员</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="profile-actions">' +
+        '<button type="button" class="profile-action-row" id="profSendMsg">' +
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
+          '发消息' +
+        '</button>' +
+        '<button type="button" class="profile-action-row" id="profVoiceCall">' +
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>' +
+          '语音通话' +
+        '</button>' +
+        '<button type="button" class="profile-action-row" id="profVideoCall">' +
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>' +
+          '视频通话' +
+        '</button>' +
+        '<button type="button" class="profile-action-row danger" id="profDeleteBtn">删除好友</button>' +
+      '</div>';
+
+    profileView.classList.remove("hidden");
+    document.getElementById("profSendMsg").addEventListener("click", () => {
+      profileView.classList.add("hidden");
+      openChatRoom(peer);
+    });
+    document.getElementById("profVoiceCall").addEventListener("click", () => startCall(peer, "voice"));
+    document.getElementById("profVideoCall").addEventListener("click", () => startCall(peer, "video"));
+    document.getElementById("profDeleteBtn").addEventListener("click", () => confirmDeleteFriend(peer));
+  }
+
+  document.getElementById("profileBackBtn").addEventListener("click", () => {
+    activeProfilePeer = null;
+    profileView.classList.add("hidden");
+  });
+
+  /* ================= Voice & Video Call System ================= */
+  const callOverlay = document.getElementById("callOverlay");
+  const callModeTag = document.getElementById("callModeTag");
+  const callAvatarRing = document.getElementById("callAvatarRing");
+  const callAvatar = document.getElementById("callAvatar");
+  const callPeerName = document.getElementById("callPeerName");
+  const callStatusText = document.getElementById("callStatusText");
+  const callControls = document.getElementById("callControls");
+  const callFloatingPill = document.getElementById("callFloatingPill");
+  const callPillTimer = document.getElementById("callPillTimer");
+  const videoPip = document.getElementById("videoPip");
+  const localVideoEl = document.getElementById("localVideoEl");
+  const videoPipFallback = document.getElementById("videoPipFallback");
+
+  function ensureAudioContext() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playToneNote(ctx, freq, startOffset, duration, vol, type) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+    const t0 = ctx.currentTime + startOffset;
+    const v = Math.max(0.001, vol || 0.16);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(v, t0 + Math.min(0.04, duration * 0.25));
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.04);
+  }
+
+  function playBuiltinCycle(ringId) {
+    const ctx = ensureAudioContext();
+    if (!ctx) return 2600;
+    if (ringId === "chime") {
+      // 清脆风铃 C5-E5-G5-C6
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((f, i) => playToneNote(ctx, f, i * 0.18, 0.72, 0.14, "triangle"));
+      playToneNote(ctx, 783.99, 0.9, 0.65, 0.09, "sine");
+      return 2600;
+    }
+    if (ringId === "piano") {
+      // 温暖钢琴柔和和弦 Fmaj7 -> Cmaj7
+      const c1 = [349.23, 440.0, 523.25, 659.25];
+      const c2 = [261.63, 329.63, 392.0, 493.88];
+      c1.forEach((f, i) => playToneNote(ctx, f, i * 0.09, 1.05, 0.09, "triangle"));
+      c2.forEach((f, i) => playToneNote(ctx, f, 1.2 + i * 0.09, 1.15, 0.09, "triangle"));
+      return 3200;
+    }
+    if (ringId === "marimba") {
+      // 欢快木琴旋律
+      const seq = [
+        [523.25, 0.00], [659.25, 0.16], [783.99, 0.32], [659.25, 0.48],
+        [880.00, 0.68], [783.99, 0.88], [659.25, 1.08]
+      ];
+      seq.forEach(([f, t]) => playToneNote(ctx, f, t, 0.24, 0.17, "sine"));
+      return 2400;
+    }
+    // 经典嘟嘟声 (classic dual-tone ringback)
+    playToneNote(ctx, 440, 0.0, 1.0, 0.16, "sine");
+    playToneNote(ctx, 480, 0.0, 1.0, 0.12, "sine");
+    return 3000;
+  }
+
+  function resolveCustomRingSrc(ringId) {
+    if (memoryAudio.has(ringId)) return memoryAudio.get(ringId);
+    const list = state.settings.customRingtones || [];
+    const found = list.find((x) => x.id === ringId);
+    return found ? (found.dataUrl || null) : null;
+  }
+
+  function startRingTone(overrideId) {
+    stopRingTone();
+    const targetId = overrideId || state.settings.ringtone || "classic";
+    const isCustom = !BUILTIN_RINGTONES.some((b) => b.id === targetId);
+    if (isCustom) {
+      const src = resolveCustomRingSrc(targetId);
+      if (src) {
+        try {
+          customAudioPlayer = new Audio(src);
+          customAudioPlayer.loop = true;
+          customAudioPlayer.volume = 0.85;
+          const p = customAudioPlayer.play();
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              // Fallback to classic tone if autoplay blocked
+              const period = playBuiltinCycle("classic");
+              ringInterval = setInterval(() => playBuiltinCycle("classic"), period);
+            });
+          }
+          return;
+        } catch (e) {}
+      }
+    }
+    const chosen = BUILTIN_RINGTONES.some((b) => b.id === targetId) ? targetId : "classic";
+    const period = playBuiltinCycle(chosen);
+    ringInterval = setInterval(() => playBuiltinCycle(chosen), period);
+  }
+
+  function stopRingTone() {
+    if (ringInterval) {
+      clearInterval(ringInterval);
+      ringInterval = null;
+    }
+    if (customAudioPlayer) {
+      try {
+        customAudioPlayer.pause();
+        customAudioPlayer.currentTime = 0;
+      } catch (e) {}
+      customAudioPlayer = null;
+    }
+  }
+
+  function stopPreviewRing() {
+    if (previewingRingId) {
+      previewingRingId = null;
+      stopRingTone();
+    }
+  }
+
+  function stopLocalMedia() {
+    if (localStream) {
+      localStream.getTracks().forEach((t) => t.stop());
+      localStream = null;
+    }
+    localVideoEl.srcObject = null;
+  }
+
+  async function acquireLocalMedia(mode) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: mode === "video",
+        audio: true
+      });
+      localStream = stream;
+      if (mode === "video") {
+        localVideoEl.srcObject = stream;
+        videoPipFallback.classList.add("hidden");
+      }
+      return stream;
+    } catch (e) {
+      if (mode === "video") videoPipFallback.classList.remove("hidden");
+      return null;
+    }
+  }
+
+  async function initCameraIfVideo() {
+    videoPip.classList.remove("hidden");
+    videoPipFallback.classList.add("hidden");
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        localVideoEl.srcObject = localStream;
+      } catch (e) {
+        videoPipFallback.classList.remove("hidden");
+      }
+    } else {
+      videoPipFallback.classList.remove("hidden");
+    }
+  }
+
+  function startCall(peer, mode, isIncoming) {
+    if (callState) {
+      showToast("当前正在通话中");
+      return;
+    }
+    callState = {
+      peer,
+      mode: mode === "video" ? "video" : "voice",
+      status: isIncoming ? "incoming" : "calling",
+      elapsed: 0,
+      muted: false,
+      speaker: mode === "video",
+      camOff: false,
+      minimized: false
+    };
+    plusOpen = false;
+    plusPanel.classList.add("hidden");
+    plusToggleBtn.classList.remove("open");
+
+    callFloatingPill.classList.add("hidden");
+    callOverlay.classList.remove("hidden");
+    callModeTag.textContent = callState.mode === "video" ? "视频通话" : "语音通话";
+    callAvatar.textContent = avatarInitial(peer);
+    callAvatar.style.background = avatarColor(peer);
+    callPeerName.textContent = peer;
+    callAvatarRing.classList.add("ringing");
+    callStatusText.textContent = isIncoming ? "邀请你进行" + (callState.mode === "video" ? "视频" : "语音") + "通话..." : "正在等待对方接受邀请（20秒未接听自动挂断）...";
+
+    if (callState.mode === "video") {
+      initCameraIfVideo();
+    } else {
+      videoPip.classList.add("hidden");
+    }
+
+    stopPreviewRing();
+    startRingTone();
+    renderCallControls();
+    if (isIncoming) {
+      clearTimeout(callRingTimeout);
+      callRingTimeout = setTimeout(() => {
+        if (callState && callState.status === "incoming") {
+          endCall(true, "未接听");
+        }
+      }, CALL_RING_TIMEOUT_MS);
+    }
+
+    if (!isIncoming) {
+      broadcast({ type: "call_invite", from: state.currentUser, to: peer, mode: callState.mode });
+      sendPacketToPeer(peer, { type: "call_invite", from: state.currentUser, mode: callState.mode });
+      const isRemotePeer = peerStatus === "online" && peerInstance && !(peer === "林晚" || peer === "陈默");
+      if (isRemotePeer) {
+        acquireLocalMedia(callState.mode).then((stream) => {
+          if (!callState || callState.peer !== peer || !peerInstance) return;
+          if (stream) {
+            try {
+              activeMediaCall = peerInstance.call(nameToPeerId(peer), stream, {
+                metadata: { from: state.currentUser, mode: callState.mode }
+              });
+              activeMediaCall.on("stream", (rStream) => {
+                attachRemoteStream(rStream);
+                if (callState && callState.status === "calling") connectCall();
+              });
+              activeMediaCall.on("close", () => {
+                if (callState && callState.peer === peer) endCall(false, "对方已挂断");
+              });
+            } catch (e) {}
+          }
+        });
+      }
+      // 拨号音持续播放直至对方接听，或满 20 秒自动结束
+      clearTimeout(callRingTimeout);
+      callRingTimeout = setTimeout(() => {
+        if (callState && callState.status === "calling") {
+          showToast("对方暂时无人接听");
+          endCall(true, "对方无应答");
+        }
+      }, CALL_RING_TIMEOUT_MS);
+    }
+  }
+
+  function connectCall() {
+    if (!callState) return;
+    stopRingTone();
+    clearTimeout(callRingTimeout);
+    callState.status = "connected";
+    callState.elapsed = 0;
+    callAvatarRing.classList.remove("ringing");
+    callStatusText.textContent = formatDuration(0);
+    callPillTimer.textContent = formatDuration(0);
+    clearInterval(callTimerInterval);
+    callTimerInterval = setInterval(() => {
+      if (!callState) return;
+      callState.elapsed += 1;
+      const t = formatDuration(callState.elapsed);
+      callStatusText.textContent = t;
+      callPillTimer.textContent = t;
+    }, 1000);
+    renderCallControls();
+  }
+
+  function endCall(notifyRemote, reasonText) {
+    if (!callState) return;
+    const ended = Object.assign({}, callState);
+    stopRingTone();
+    stopLocalMedia();
+    clearTimeout(callRingTimeout);
+    clearInterval(callTimerInterval);
+    callTimerInterval = null;
+    callState = null;
+    callOverlay.classList.add("hidden");
+    callFloatingPill.classList.add("hidden");
+    videoPip.classList.add("hidden");
+
+    if (activeMediaCall) { try { activeMediaCall.close(); } catch (e) {} activeMediaCall = null; }
+    if (pendingIncomingMediaCall) { try { pendingIncomingMediaCall.close(); } catch (e) {} pendingIncomingMediaCall = null; }
+    remoteStream = null;
+    const rv = document.getElementById("remoteVideoEl");
+    const ra = document.getElementById("remoteAudioEl");
+    if (rv) { rv.srcObject = null; rv.classList.add("hidden"); }
+    if (ra) { ra.srcObject = null; }
+    callOverlay.classList.remove("has-remote-video");
+    if (notifyRemote) {
+      broadcast({ type: "call_end", from: state.currentUser, to: ended.peer });
+      sendPacketToPeer(ended.peer, { type: "call_end", from: state.currentUser });
+    }
+
+    const logText = reasonText
+      ? reasonText
+      : ended.status === "connected"
+        ? "通话时长 " + formatDuration(ended.elapsed)
+        : ended.status === "incoming" ? "已拒绝" : "已取消";
+
+    pushMessage(ended.peer, {
+      id: "c_" + Date.now(),
+      from: state.currentUser,
+      to: ended.peer,
+      type: "call",
+      callMode: ended.mode,
+      content: logText,
+      ts: Date.now()
+    });
+  }
+
+  function renderCallControls() {
+    if (!callState) return;
+    if (callState.status === "incoming") {
+      callControls.innerHTML =
+        '<button type="button" class="call-ctrl" id="btnRejectCall">' +
+          '<span class="call-ctrl-circle hangup"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.996.996 0 0 1 0-1.41C3.28 8.77 7.42 7 12 7s8.72 1.77 11.71 4.67c.39.39.39 1.02 0 1.41l-2.48 2.48c-.18.18-.43.29-.71.29s-.52-.1-.7-.28a11.27 11.27 0 0 0-2.66-1.85.995.995 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg></span>' +
+          '<span>拒绝</span>' +
+        '</button>' +
+        '<button type="button" class="call-ctrl" id="btnAcceptCall">' +
+          '<span class="call-ctrl-circle accept"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>' +
+          '<span>接听</span>' +
+        '</button>';
+      document.getElementById("btnRejectCall").addEventListener("click", () => endCall(true, "已拒绝"));
+      document.getElementById("btnAcceptCall").addEventListener("click", async () => {
+        broadcast({ type: "call_accept", from: state.currentUser, to: callState.peer });
+        sendPacketToPeer(callState.peer, { type: "call_accept", from: state.currentUser });
+        if (pendingIncomingMediaCall) {
+          const stream = await acquireLocalMedia(callState.mode);
+          try {
+            pendingIncomingMediaCall.answer(stream || undefined);
+            activeMediaCall = pendingIncomingMediaCall;
+            pendingIncomingMediaCall = null;
+          } catch (e) {}
+        }
+        connectCall();
+      });
+      return;
+    }
+
+    const thirdBtn = callState.mode === "video"
+      ? '<button type="button" class="call-ctrl" id="btnToggleCam">' +
+          '<span class="call-ctrl-circle ' + (callState.camOff ? "active" : "") + '">' +
+            '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>' + (callState.camOff ? '<line x1="2" y1="2" x2="22" y2="22"/>' : '') + '</svg>' +
+          '</span>' +
+          '<span>' + (callState.camOff ? "摄像头已关" : "摄像头") + '</span>' +
+        '</button>'
+      : '<button type="button" class="call-ctrl" id="btnToggleSpeaker">' +
+          '<span class="call-ctrl-circle ' + (callState.speaker ? "active" : "") + '">' +
+            '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>' +
+          '</span>' +
+          '<span>免提</span>' +
+        '</button>';
+
+    callControls.innerHTML =
+      '<button type="button" class="call-ctrl" id="btnToggleMute">' +
+        '<span class="call-ctrl-circle ' + (callState.muted ? "active" : "") + '">' +
+          '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/>' + (callState.muted ? '<line x1="2" y1="2" x2="22" y2="22"/>' : '') + '</svg>' +
+        '</span>' +
+        '<span>' + (callState.muted ? "已静音" : "麦克风") + '</span>' +
+      '</button>' +
+      '<button type="button" class="call-ctrl" id="btnHangupCall">' +
+        '<span class="call-ctrl-circle hangup"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.996.996 0 0 1 0-1.41C3.28 8.77 7.42 7 12 7s8.72 1.77 11.71 4.67c.39.39.39 1.02 0 1.41l-2.48 2.48c-.18.18-.43.29-.71.29s-.52-.1-.7-.28a11.27 11.27 0 0 0-2.66-1.85.995.995 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg></span>' +
+        '<span>挂断</span>' +
+      '</button>' +
+      thirdBtn;
+
+    document.getElementById("btnToggleMute").addEventListener("click", () => {
+      callState.muted = !callState.muted;
+      if (localStream) localStream.getAudioTracks().forEach((t) => { t.enabled = !callState.muted; });
+      renderCallControls();
+    });
+    document.getElementById("btnHangupCall").addEventListener("click", () => endCall(true));
+    const spk = document.getElementById("btnToggleSpeaker");
+    if (spk) spk.addEventListener("click", () => {
+      callState.speaker = !callState.speaker;
+      renderCallControls();
+    });
+    const cam = document.getElementById("btnToggleCam");
+    if (cam) cam.addEventListener("click", () => {
+      callState.camOff = !callState.camOff;
+      if (localStream) localStream.getVideoTracks().forEach((t) => { t.enabled = !callState.camOff; });
+      videoPipFallback.classList.toggle("hidden", !callState.camOff && !!localStream);
+      videoPipFallback.textContent = callState.camOff ? "摄像头已关闭" : "本地模拟画面";
+      renderCallControls();
+    });
+  }
+
+  document.getElementById("callMinBtn").addEventListener("click", () => {
+    if (!callState) return;
+    callState.minimized = true;
+    callOverlay.classList.add("hidden");
+    callFloatingPill.classList.remove("hidden");
+  });
+
+  callFloatingPill.addEventListener("click", () => {
+    if (!callState) return;
+    callState.minimized = false;
+    callFloatingPill.classList.add("hidden");
+    callOverlay.classList.remove("hidden");
+  });
+
+  /* ================= Cross-tab Remote Event Handler ================= */
+  function handleRemoteEvent(ev) {
+    if (!ev || !state.currentUser) return;
+    if (ev.type === "new_message" || ev.type === "sync") {
+      const keepUser = state.currentUser;
+      const fresh = safeLoad();
+      if (fresh) {
+        state = fresh;
+        state.currentUser = keepUser;
+        if (activeChatPeer) {
+          delete state.unread[state.currentUser + "<-" + activeChatPeer];
+          renderMessages();
+          scrollMessagesToBottom();
+        }
+        renderAll();
+      }
+    } else if (ev.type === "call_invite" && ev.to === state.currentUser) {
+      startCall(ev.from, ev.mode, true);
+    } else if (ev.type === "call_accept" && ev.to === state.currentUser && callState) {
+      connectCall();
+    } else if (ev.type === "call_end" && ev.to === state.currentUser && callState) {
+      endCall(false, "对方已挂断");
+    }
+  }
+
+  /* ================= Modals ================= */
+  const modalBackdrop = document.getElementById("modalBackdrop");
+  const modalCard = document.getElementById("modalCard");
+
+  function closeModal() {
+    modalBackdrop.classList.add("hidden");
+    modalCard.innerHTML = "";
+  }
+
+  modalBackdrop.addEventListener("click", (e) => {
+    if (e.target === modalBackdrop) closeModal();
+  });
+
+  function openAddFriendModal() {
+    const friends = getFriends(state.currentUser);
+    const candidates = state.users.filter((u) => u !== state.currentUser && !friends.includes(u));
+
+    let suggestHtml = "";
+    if (candidates.length > 0) {
+      suggestHtml =
+        '<div class="modal-suggestions">' +
+          '<div style="font-size:0.75em;color:var(--text-muted);margin-bottom:2px;">已注册但未添加的成员：</div>' +
+          candidates.map((c) =>
+            '<div class="suggest-item">' +
+              '<span>' + escapeHtml(c) + '</span>' +
+              '<button type="button" class="suggest-add-btn" data-quick-add="' + escapeHtml(c) + '">添加</button>' +
+            '</div>'
+          ).join("") +
+        '</div>';
+    }
+
+    modalCard.innerHTML =
+      '<h3 class="modal-title">添加好友</h3>' +
+      '<p class="modal-desc">输入对方注册的名字即可跨设备添加（无需验证）。</p>' +
+      '<input type="text" class="modal-input" id="addFriendInput" placeholder="输入已注册的名字">' +
+      '<div id="addFriendErr" style="min-height:16px;font-size:0.76em;color:var(--danger);margin-top:6px;"></div>' +
+      suggestHtml +
+      '<div class="modal-actions">' +
+        '<button type="button" class="modal-btn" id="modalCancelBtn">取消</button>' +
+        '<button type="button" class="modal-btn primary" id="modalConfirmAddBtn">添加</button>' +
+      '</div>';
+
+    modalBackdrop.classList.remove("hidden");
+    const input = document.getElementById("addFriendInput");
+    const err = document.getElementById("addFriendErr");
+    setTimeout(() => input.focus(), 50);
+
+    function doAdd(name) {
+      const target = String(name || "").trim();
+      if (!target) {
+        err.textContent = "请输入对方名字";
+        return;
+      }
+      if (target === state.currentUser) {
+        err.textContent = "不能添加自己为好友";
+        return;
+      }
+      if (!state.users.includes(target)) {
+        // Cross-device remote friend: directly register locally & try remote P2P handshake!
+        state.users.push(target);
+        ensureFriendPair(state.currentUser, target);
+        persist("sync");
+        sendPacketToPeer(target, { type: "hello", from: state.currentUser });
+        closeModal();
+        showToast("已添加远程好友：" + target);
+        renderAll();
+        return;
+      }
+      if (getFriends(state.currentUser).includes(target)) {
+        err.textContent = "「" + target + "」已经在你的通讯录里了";
+        return;
+      }
+      ensureFriendPair(state.currentUser, target);
+      persist("sync");
+      closeModal();
+      showToast("已添加好友：" + target);
+      renderAll();
+    }
+
+    document.getElementById("modalCancelBtn").addEventListener("click", closeModal);
+    document.getElementById("modalConfirmAddBtn").addEventListener("click", () => doAdd(input.value));
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") doAdd(input.value); });
+    modalCard.querySelectorAll("[data-quick-add]").forEach((btn) => {
+      btn.addEventListener("click", () => doAdd(btn.getAttribute("data-quick-add")));
+    });
+  }
+
+  function openDirectoryModal() {
+    const friends = getFriends(state.currentUser);
+    modalCard.innerHTML =
+      '<h3 class="modal-title">已注册成员</h3>' +
+      '<p class="modal-desc">所有账号仅需输入名字即可注册，无需验证。</p>' +
+      '<div class="modal-suggestions" style="max-height:220px;">' +
+        state.users.map((u) => {
+          const isMe = u === state.currentUser;
+          const isFr = friends.includes(u);
+          return '<div class="suggest-item">' +
+            '<span>' + escapeHtml(u) + (isMe ? "（我）" : "") + '</span>' +
+            (isMe ? '<span style="font-size:0.76em;color:var(--text-muted)">当前登录</span>'
+              : isFr ? '<span style="font-size:0.76em;color:var(--accent)">已是好友</span>'
+              : '<button type="button" class="suggest-add-btn" data-dir-add="' + escapeHtml(u) + '">加好友</button>') +
+          '</div>';
+        }).join("") +
+      '</div>' +
+      '<div class="modal-actions">' +
+        '<button type="button" class="modal-btn primary" id="dirCloseBtn">完成</button>' +
+      '</div>';
+
+    modalBackdrop.classList.remove("hidden");
+    document.getElementById("dirCloseBtn").addEventListener("click", closeModal);
+    modalCard.querySelectorAll("[data-dir-add]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const u = btn.getAttribute("data-dir-add");
+        ensureFriendPair(state.currentUser, u);
+        persist("sync");
+        showToast("已添加好友：" + u);
+        openDirectoryModal();
+        renderAll();
+      });
+    });
+  }
+
+  function openRenameModal() {
+    const oldName = state.currentUser;
+    if (!oldName) return;
+    modalCard.innerHTML =
+      '<h3 class="modal-title">修改名字</h3>' +
+      '<p class="modal-desc">当前名字：<strong>' + escapeHtml(oldName) + '</strong>。修改后聊天记录、好友关系会自动保留，并通知在线好友。</p>' +
+      '<input type="text" class="modal-input" id="renameInput" maxlength="20" placeholder="输入新的名字" value="' + escapeHtml(oldName) + '">' +
+      '<div id="renameErr" style="min-height:16px;font-size:0.76em;color:var(--danger);margin-top:6px;"></div>' +
+      '<div class="modal-actions">' +
+        '<button type="button" class="modal-btn" id="renameCancelBtn">取消</button>' +
+        '<button type="button" class="modal-btn primary" id="renameConfirmBtn">确认修改</button>' +
+      '</div>';
+
+    modalBackdrop.classList.remove("hidden");
+    const input = document.getElementById("renameInput");
+    const err = document.getElementById("renameErr");
+    setTimeout(() => { input.focus(); input.select(); }, 50);
+
+    function doRename() {
+      const next = input.value.trim();
+      if (!next) {
+        err.textContent = "新名字不能为空";
+        input.focus();
+        return;
+      }
+      if (next.includes("||") || next.includes("<-")) {
+        err.textContent = "名字不能包含特殊字符 || 或 <-";
+        return;
+      }
+      if (next === oldName) {
+        closeModal();
+        return;
+      }
+      if (state.users.includes(next)) {
+        err.textContent = "「" + next + "」已被占用，请换一个名字";
+        return;
+      }
+      const friendsBefore = getFriends(oldName).slice();
+      // Notify online peers while still connected under old identity
+      friendsBefore.forEach((f) => {
+        sendPacketToPeer(f, { type: "rename", from: next, oldName });
+      });
+      migrateUserName(oldName, next);
+      persist("sync");
+      closeModal();
+      // Re-initialize PeerJS under the new name so future cross-device calls/chats find us immediately
+      initPeer();
+      showToast("已修改名字为：" + next);
+      renderAll();
+    }
+
+    document.getElementById("renameCancelBtn").addEventListener("click", closeModal);
+    document.getElementById("renameConfirmBtn").addEventListener("click", doRename);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") doRename(); });
+  }
+
+  function openSwitchAccountModal() {
+    modalCard.innerHTML =
+      '<h3 class="modal-title">切换或注册账号</h3>' +
+      '<p class="modal-desc">当前登录：<strong>' + escapeHtml(state.currentUser) + '</strong></p>' +
+      '<div class="modal-suggestions">' +
+        state.users.map((u) =>
+          '<div class="suggest-item">' +
+            '<span>' + escapeHtml(u) + '</span>' +
+            (u === state.currentUser
+              ? '<span style="font-size:0.76em;color:var(--accent)">当前</span>'
+              : '<button type="button" class="suggest-add-btn" data-switch-to="' + escapeHtml(u) + '">切换</button>') +
+          '</div>'
+        ).join("") +
+      '</div>' +
+      '<div class="modal-actions">' +
+        '<button type="button" class="modal-btn" id="swCancelBtn">取消</button>' +
+        '<button type="button" class="modal-btn" id="swRenameBtn">修改名字</button><button type="button" class="modal-btn primary" id="swRegisterNewBtn">注册新名字</button>' +
+      '</div>';
+
+    modalBackdrop.classList.remove("hidden");
+    document.getElementById("swCancelBtn").addEventListener("click", closeModal);
+    document.getElementById("swRenameBtn").addEventListener("click", openRenameModal);
+    document.getElementById("swRegisterNewBtn").addEventListener("click", () => {
+      closeModal();
+      destroyPeer();
+      state.currentUser = null;
+      persist();
+      authMode = "register";
+      updateAuthUI();
+      authScreen.classList.remove("hidden");
+    });
+    modalCard.querySelectorAll("[data-switch-to]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const u = btn.getAttribute("data-switch-to");
+        state.currentUser = u;
+        persist();
+        closeModal();
+        showToast("已切换至：" + u);
+        initPeer();
+        renderAll();
+      });
+    });
+  }
+
+  function confirmDeleteFriend(peer) {
+    modalCard.innerHTML =
+      '<h3 class="modal-title">删除好友</h3>' +
+      '<p class="modal-desc">确定将「' + escapeHtml(peer) + '」从通讯录中删除吗？</p>' +
+      '<div class="modal-actions">' +
+        '<button type="button" class="modal-btn" id="delCancelBtn">取消</button>' +
+        '<button type="button" class="modal-btn danger" id="delConfirmBtn">确认删除</button>' +
+      '</div>';
+    modalBackdrop.classList.remove("hidden");
+    document.getElementById("delCancelBtn").addEventListener("click", closeModal);
+    document.getElementById("delConfirmBtn").addEventListener("click", () => {
+      const list = state.friendsByUser[state.currentUser] || [];
+      state.friendsByUser[state.currentUser] = list.filter((n) => n !== peer);
+      persist("sync");
+      closeModal();
+      profileView.classList.add("hidden");
+      if (activeChatPeer === peer) closeChatRoom();
+      showToast("已删除好友：" + peer);
+      renderAll();
+    });
+  }
+
+  /* ================= Lightbox ================= */
+  const lightbox = document.getElementById("lightbox");
+  const lightboxImg = document.getElementById("lightboxImg");
+
+  function openLightbox(src, name) {
+    lightboxState = { src, name };
+    lightboxImg.src = src;
+    lightbox.classList.remove("hidden");
+  }
+
+  document.getElementById("lightboxCloseBtn").addEventListener("click", () => {
+    lightbox.classList.add("hidden");
+    lightboxImg.src = "";
+    lightboxState = null;
+  });
+
+  document.getElementById("lightboxDownloadBtn").addEventListener("click", () => {
+    if (lightboxState) triggerDownload(lightboxState.src, lightboxState.name);
+  });
+
+  /* ================= Navigation ================= */
+  document.querySelectorAll(".tab-item").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextTab = btn.getAttribute("data-tab");
+      if (activeTab === "settings" && nextTab !== "settings") stopPreviewRing();
+      activeTab = nextTab;
+      renderAll();
+    });
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (!lightbox.classList.contains("hidden")) {
+        lightbox.classList.add("hidden");
+      } else if (!modalBackdrop.classList.contains("hidden")) {
+        closeModal();
+      } else if (plusOpen) {
+        plusOpen = false;
+        plusPanel.classList.add("hidden");
+        plusToggleBtn.classList.remove("open");
+      }
+    }
+  });
+
+  function renderAll() {
+    renderHeader();
+    renderNavBadges();
+    if (activeTab === "chat") renderChatList();
+    else if (activeTab === "contacts") renderContacts();
+    else renderSettings();
+  }
+
+  /* ================= Boot ================= */
+  applySettings();
+  if (!state.currentUser) {
+    authMode = "register";
+    updateAuthUI();
+    authScreen.classList.remove("hidden");
+  } else {
+    authScreen.classList.add("hidden");
+    initPeer();
+    renderAll();
+  }
+})();
+</script>
+</body>
+</html>
